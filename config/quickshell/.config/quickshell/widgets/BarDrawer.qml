@@ -77,6 +77,23 @@ PanelWindow {
             anchors.right: drawerWindow.centered ? undefined : parent.right
             anchors.rightMargin: drawerWindow.centered ? 0 : Math.max(8, drawerWindow.rightOffset)
             anchors.horizontalCenter: drawerWindow.centered ? parent.horizontalCenter : undefined
+            
+            //We avoid recalculation every time a new element appears in the expandable panels
+            property bool _animatingOpenClose: false
+
+            Connections {
+                target: drawerWindow
+                function onIsOpenChanged() {
+                    drawerContainer._animatingOpenClose = true;
+                    animResetTimer.restart();
+                }
+            }
+
+            Timer {
+                id: animResetTimer
+                interval: 230
+                onTriggered: drawerContainer._animatingOpenClose = false
+            }
 
             width: drawerWindow.effectiveWidth + drawerWindow.shadowSize
             height: drawerWindow.isOpen ? (drawerWindow.targetHeight + drawerWindow.shadowSize) : 0
@@ -84,12 +101,12 @@ PanelWindow {
             clip: true
 
             Behavior on height {
+                enabled: drawerContainer._animatingOpenClose
                 NumberAnimation {
                     duration: drawerWindow.isOpen ? 220 : 160
                     easing.type: drawerWindow.isOpen ? Easing.OutExpo : Easing.InCubic
                 }
             }
-
             function syncSeamGap() {
                 if (drawerWindow.isOpen || height > 0.5) {
                     Niri.activeBarDrawerScreen = (drawerWindow.screen && drawerWindow.screen.name) ? drawerWindow.screen.name : "";

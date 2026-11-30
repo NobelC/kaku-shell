@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Bluetooth as QsBt
 import "../../services"
+import "../common"
 import "../"
 
 BarDrawer {
@@ -340,15 +341,14 @@ BarDrawer {
         }
 
         // Device list
-        ListView {
+        // Device list
+        ScrollList {
             id: list
             visible: root.adapterOn && root.devices.length > 0
-            Layout.fillWidth: true
-            Layout.preferredHeight: Math.min(contentHeight, root.maxListHeight)
-            clip: true
-            spacing: 6
-            boundsBehavior: Flickable.StopAtBounds
-            model: root.devices
+            items: root.devices
+            keyProp: "address"
+            maxHeight: root.maxListHeight
+            itemSpacing: 6
 
             delegate: Rectangle {
                 id: row
@@ -359,7 +359,7 @@ BarDrawer {
                     ? Math.max(1, Math.min(4, Math.ceil(dev.battery * 4)))
                     : 0
 
-                width: list.width
+                width: ListView.view.width
                 height: 52
                 radius: Theme.radius
                 color: dev.connected ? Theme.card : (rowArea.containsMouse ? Theme.card : Theme.bg)

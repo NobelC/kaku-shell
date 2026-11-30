@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Networking
 import "../../services"
+import "../common"
 import "../"
 
 BarDrawer {
@@ -740,15 +741,13 @@ BarDrawer {
             }
         }
 
-        ListView {
+        ScrollList {
             id: list
             visible: root.wifiOn && root.hasAdapter && root.others.length > 0
-            Layout.fillWidth: true
-            Layout.preferredHeight: Math.min(contentHeight, root.maxListHeight)
-            clip: true
-            spacing: 4
-            boundsBehavior: Flickable.StopAtBounds
-            model: root.others
+            items: root.others
+            keyProp: "name"
+            maxHeight: root.maxListHeight
+            itemSpacing: 4
 
             delegate: Rectangle {
                 id: row
@@ -757,7 +756,7 @@ BarDrawer {
                 readonly property bool secured: net.security !== WifiSecurityType.Open
                 readonly property bool asking: root.askingFor === net.name
 
-                width: list.width
+                width: ListView.view.width
                 height: asking ? 82 : 42
                 radius: Theme.radius
                 color: asking ? Theme.cardAlt : (rowArea.containsMouse ? Theme.card : "transparent")

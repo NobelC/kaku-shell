@@ -2,7 +2,9 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import "../../services"
+import "../common"
 import "../"
+
 
 BarDrawer {
     id: drawer
@@ -120,15 +122,19 @@ BarDrawer {
 
 
         // Connected outputs list
-        Repeater {
-            model: Displays.outputs
+        ScrollList {
+            id: outList
+            items: Displays.outputs
+            keyProp: "name"
+            maxHeight: 280
+            itemSpacing: 8
 
             delegate: Rectangle {
                 id: outCard
                 required property var modelData
                 readonly property bool isPrim: modelData.isPrimary
 
-                Layout.fillWidth: true
+                width: ListView.view.width
                 implicitHeight: cardRow.implicitHeight + 20
                 radius: Theme.radius
                 color: Theme.card

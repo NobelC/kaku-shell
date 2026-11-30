@@ -42,12 +42,13 @@ BarDrawer {
                 const key = (n.appName || "System").toLowerCase();
                 if (!map[key]) {
                     map[key] = {
+                        key: key,
                         appName: n.appName || "System",
                         items: [],
                         hasCritical: false
                     };
                     groups.push(map[key]);
-                }
+                }                
                 map[key].items.push(n);
                 if (n.urgency === NotificationUrgency.Critical) {
                     map[key].hasCritical = true;
@@ -232,15 +233,13 @@ BarDrawer {
 
 
         // Grouped notification history
-        ListView {
+        ScrollList {
             id: histList
             visible: Notifications.history.length > 0
-            Layout.fillWidth: true
-            Layout.preferredHeight: Math.min(contentHeight, root.maxListHeight)
-            clip: true
-            spacing: 8
-            boundsBehavior: Flickable.StopAtBounds
-            model: root.groupedHistory
+            items: root.groupedHistory
+            keyProp: "key"
+            maxHeight: root.maxListHeight
+            itemSpacing: 8
 
             delegate: Rectangle {
                 id: groupCard
@@ -250,7 +249,7 @@ BarDrawer {
                 readonly property bool expanded: count > 1 && root.isAppExpanded(modelData.appName)
                 readonly property var visibleItems: expanded ? modelData.items : [latest]
 
-                width: histList.width
+                width: ListView.view.width
                 implicitHeight: groupCol.implicitHeight + 16
                 radius: Theme.radius
                 color: Theme.card
