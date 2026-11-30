@@ -1,10 +1,18 @@
 import QtQuick
+import QtQuick.Layouts
 import "../../services"
 
 Item {
     id: root
-    implicitWidth: 26
+    visible: Displays.count > 1
+    implicitWidth: Displays.count > 1 ? 26 : 0
     implicitHeight: 24
+    Layout.preferredWidth: implicitWidth
+    Layout.preferredHeight: implicitHeight
+
+    Behavior on implicitWidth {
+        NumberAnimation { duration: Theme.animMedium; easing.type: Theme.easeOut }
+    }
 
     readonly property bool isActive: mouseArea.containsMouse || Niri.activeBarMenu === "displays"
 
