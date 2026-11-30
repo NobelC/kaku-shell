@@ -20,6 +20,16 @@ Singleton {
     readonly property string deviceName: connectedCount > 0
         ? (connectedDevices[0].name || connectedDevices[0].address)
         : ""
+    readonly property var primaryBatteryDevice: {
+        for (let i = 0; i < connectedDevices.length; i++) {
+            if (connectedDevices[i].batteryAvailable) return connectedDevices[i];
+        }
+        return null;
+    }
+    readonly property bool hasBattery: primaryBatteryDevice !== null
+    readonly property int batteryPercent: hasBattery
+        ? Math.max(0, Math.min(100, Math.round(primaryBatteryDevice.battery * 100)))
+        : 0
 
     // Actions
     function togglePower() {

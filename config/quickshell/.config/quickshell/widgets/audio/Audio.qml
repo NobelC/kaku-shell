@@ -1,10 +1,15 @@
 import QtQuick
+import QtQuick.Layouts
 import "../../services"
 
 Item {
     id: root
-    implicitWidth: 26
+    implicitWidth: contentRow.implicitWidth + 16
     implicitHeight: 24
+
+    Behavior on implicitWidth {
+        NumberAnimation { duration: Theme.animMedium; easing.type: Theme.easeOut }
+    }
 
     readonly property bool isActive: mouseArea.containsMouse || Niri.activeBarMenu === "audio"
     readonly property color activeColor: Audio.muted ? Theme.warn : Theme.accent
@@ -16,12 +21,6 @@ Item {
         return "";
     }
 
-    function volumeColor() {
-        if (Audio.muted) return Theme.warn;
-        if (Audio.volume === 0) return Theme.muted;
-        return Theme.accentSoft;
-    }
-
     // Outer 1px frame
     Rectangle {
         anchors.fill: parent
@@ -29,32 +28,56 @@ Item {
         color: "transparent"
         border.width: 1
         border.color: root.activeColor
-        opacity: root.isActive ? 1.0 : 0.0
+        opacity: root.isActive ? 1.0 : 0.65
 
         Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
         Behavior on border.color { ColorAnimation { duration: Theme.animFast } }
     }
 
-    // Inner solid fill separated by a 3px gap
+    // Inner fill separated by a 3px gap
     Rectangle {
         anchors.fill: parent
         anchors.margins: 3
         radius: Theme.radius
-        color: root.activeColor
-        opacity: root.isActive ? 1.0 : 0.0
+        color: root.isActive ? root.activeColor : Theme.card
 
-        Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
         Behavior on color { ColorAnimation { duration: Theme.animFast } }
     }
 
-    Text {
+    RowLayout {
+        id: contentRow
         anchors.centerIn: parent
-        text: root.volumeIcon()
-        color: root.isActive ? Theme.bg : root.volumeColor()
-        font.family: Theme.fontFamily
-        font.pixelSize: 13
+        spacing: 5
 
-        Behavior on color { ColorAnimation { duration: Theme.animFast } }
+        // Volume glyph
+        Text {
+            text: root.volumeIcon()
+            color: root.isActive ? Theme.bg : (Audio.muted ? Theme.warn : Theme.accentSoft)
+            font.family: Theme.fontFamily
+            font.pixelSize: 12
+
+            Behavior on color { ColorAnimation { duration: Theme.animFast } }
+        }
+
+        // Vertical divider
+        Rectangle {
+            Layout.preferredWidth: 1
+            Layout.preferredHeight: 10
+            color: root.isActive ? Theme.bg : Theme.border
+            opacity: 0.75
+        }
+
+        // Volume percentage or MUTE
+        Text {
+            text: Audio.muted ? "MUTE" : (Audio.volume + "%")
+            color: root.isActive ? Theme.bg : (Audio.muted ? Theme.warn : root.activeColor)
+            font.family: Theme.fontFamily
+            font.pixelSize: 9
+            font.bold: true
+            font.letterSpacing: Theme.trackingTight
+
+            Behavior on color { ColorAnimation { duration: Theme.animFast } }
+        }
     }
 
     MouseArea {
