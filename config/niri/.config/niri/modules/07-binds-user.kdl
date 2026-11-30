@@ -1,0 +1,109 @@
+binds {
+    // Help
+    Mod+Shift+Slash { show-hotkey-overlay; }
+
+    // Core applications
+    Mod+Return { spawn "ghostty"; }
+    Mod+Alt+B  { spawn "zen-browser"; }
+    Mod+F      { spawn "ghostty" "-e" "zsh" "-ic" "y; exec zsh"; }
+    Mod+W      { spawn "ghostty" "-e" "btop"; }
+
+    // Quickshell panels and actions
+    Mod+Space   { spawn "qs" "ipc" "call" "launcher" "toggle"; }
+    Mod+Alt+L   { spawn "qs" "ipc" "call" "lock" "lock"; }
+    Mod+Shift+W { spawn "qs" "ipc" "call" "wallpaper" "toggle"; }
+    Mod+M       { spawn "qs" "ipc" "call" "media" "toggle"; }
+    Mod+P       { spawn "qs" "ipc" "call" "privacy" "toggle"; }
+    Mod+Shift+P { spawn "qs" "ipc" "call" "performance" "toggle"; }
+    Mod+V       { spawn "qs" "ipc" "call" "clipboard" "toggle"; }
+
+    // Window and column management
+    Mod+Q repeat=false { spawn-sh "\"$HOME/.local/bin/smart-close\""; }
+    Mod+O repeat=false { toggle-overview; }
+
+    Mod+Alt+F   { maximize-column; }
+    Mod+Shift+F { fullscreen-window; }
+    Mod+C       { center-column; }
+
+    Mod+R       { switch-preset-column-width; }
+    Mod+Shift+R { switch-preset-column-width-back; }
+
+    Mod+Minus       { set-column-width "-10%"; }
+    Mod+Equal       { set-column-width "+10%"; }
+    Mod+Shift+Minus { set-window-height "-10%"; }
+    Mod+Shift+Equal { set-window-height "+10%"; }
+
+    Mod+Alt+V   { toggle-window-floating; }
+    Mod+Shift+V { switch-focus-between-floating-and-tiling; }
+    Mod+Alt+W   { toggle-column-tabbed-display; }
+
+    Mod+BracketLeft  { consume-or-expel-window-left; }
+    Mod+BracketRight { consume-or-expel-window-right; }
+
+    // Focus navigation
+    Mod+Left  { focus-column-left; }
+    Mod+Down  { focus-window-down; }
+    Mod+Up    { focus-window-up; }
+    Mod+Right { focus-column-right; }
+
+    Mod+H { focus-column-left; }
+    Mod+J { focus-window-down; }
+    Mod+K { focus-window-up; }
+    Mod+L { focus-column-right; }
+
+    // Move windows and columns
+    Mod+Ctrl+Left  { move-column-left; }
+    Mod+Ctrl+Down  { move-window-down; }
+    Mod+Ctrl+Up    { move-window-up; }
+    Mod+Ctrl+Right { move-column-right; }
+
+    Mod+Ctrl+H { move-column-left; }
+    Mod+Ctrl+J { move-window-down; }
+    Mod+Ctrl+K { move-window-up; }
+    Mod+Ctrl+L { move-column-right; }
+
+    // Workspaces
+    Mod+Page_Down { focus-workspace-down; }
+    Mod+Page_Up   { focus-workspace-up; }
+    Mod+U         { focus-workspace-down; }
+    Mod+I         { focus-workspace-up; }
+
+    Mod+Ctrl+Page_Down { move-column-to-workspace-down; }
+    Mod+Ctrl+Page_Up   { move-column-to-workspace-up; }
+    Mod+Ctrl+U         { move-column-to-workspace-down; }
+    Mod+Ctrl+I         { move-column-to-workspace-up; }
+
+    Mod+1 { focus-workspace 1; }
+    Mod+2 { focus-workspace 2; }
+    Mod+3 { focus-workspace 3; }
+    Mod+4 { focus-workspace 4; }
+    Mod+5 { focus-workspace 5; }
+    Mod+6 { focus-workspace 6; }
+    Mod+7 { focus-workspace 7; }
+    Mod+8 { focus-workspace 8; }
+    Mod+9 { focus-workspace 9; }
+
+    Mod+Ctrl+1 { move-column-to-workspace 1; }
+    Mod+Ctrl+2 { move-column-to-workspace 2; }
+    Mod+Ctrl+3 { move-column-to-workspace 3; }
+    Mod+Ctrl+4 { move-column-to-workspace 4; }
+    Mod+Ctrl+5 { move-column-to-workspace 5; }
+    Mod+Ctrl+6 { move-column-to-workspace 6; }
+    Mod+Ctrl+7 { move-column-to-workspace 7; }
+    Mod+Ctrl+8 { move-column-to-workspace 8; }
+    Mod+Ctrl+9 { move-column-to-workspace 9; }
+
+    Mod+Tab { focus-workspace-previous; }
+
+    // Mouse and touchpad scroll binds
+    Mod+WheelScrollDown cooldown-ms=150 { focus-workspace-down; }
+    Mod+WheelScrollUp   cooldown-ms=150 { focus-workspace-up; }
+    Mod+WheelScrollRight                { focus-column-right; }
+    Mod+WheelScrollLeft                 { focus-column-left; }
+
+    // Screen capture and recording
+    Print       { spawn "qs" "ipc" "call" "capture" "region"; }
+    Ctrl+Print  { spawn "qs" "ipc" "call" "capture" "full"; }
+    Alt+Print   { spawn "qs" "ipc" "call" "capture" "window"; }
+    Shift+Print { spawn "qs" "ipc" "call" "capture" "recordRegion"; }
+}

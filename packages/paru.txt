@@ -1,0 +1,16 @@
+# Explicit AUR packages (auto-generated)
+appimg-bin
+libtiff5
+localsend-bin
+matugen-bin
+neo-login-git
+onlyoffice-bin
+paru-bin
+paru-bin-debug
+phinger-cursors
+spicetify-cli
+spicetify-marketplace-bin
+spotify
+ttf-ms-win11-auto
+xcursor-hackneyed-dark
+zen-browser-bin

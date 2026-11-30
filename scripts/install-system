@@ -1,0 +1,275 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ $EUID -ne 0 ]]; then
+  echo "✗ This script must be run with sudo:" >&2
+  echo "  sudo bash $0" >&2
+  exit 1
+fi
+
+REAL_USER="${SUDO_USER:-}"
+if [[ -z "$REAL_USER" || "$REAL_USER" == "root" ]]; then
+  echo "✗ Run this script using 'sudo' from a regular user account (not directly as root)." >&2
+  exit 1
+fi
+
+REAL_HOME="$(getent passwd "$REAL_USER" | cut -d: -f6)"
+DOTFILES_DIR="$REAL_HOME/Projects/neo-brutalism-desktop"
+PACKAGES_DIR="$DOTFILES_DIR/packages"
+SCRIPTS_DIR="$DOTFILES_DIR/scripts"
+
+run_as_user() {
+  sudo -u "$REAL_USER" HOME="$REAL_HOME" "$@"
+}
+
+read_pkg_list() {
+  local file="$1"
+  [[ -f "$file" ]] || return 0
+  sed -E 's/#.*$//; s/^[[:space:]]+//; s/[[:space:]]+$//' "$file" | grep -v '^$' || true
+}
+
+install_pacman_hook() {
+  mkdir -p /etc/pacman.d/hooks
+  sed -e "s|@USER@|$REAL_USER|g" -e "s|@SCRIPTS_DIR@|$SCRIPTS_DIR|g" \
+    "$DOTFILES_DIR/system/pacman-hooks/99-arch-niri-sync.hook" > /etc/pacman.d/hooks/99-arch-niri-sync.hook
+  chmod 644 /etc/pacman.d/hooks/99-arch-niri-sync.hook
+}
+
+install_grub_theme() {
+  echo "-> Configuring GRUB UEFI bootstrap, hacker-box theme, and grub-btrfs..."
+  pacman -S --needed --noconfirm grub efibootmgr 2>/dev/null || true
+
+  local esp
+  esp="$(findmnt -n -o TARGET /boot/efi 2>/dev/null || findmnt -n -o TARGET /boot 2>/dev/null || true)"
+  if [[ -n "$esp" && -d /sys/firmware/efi ]]; then
+    if [[ ! -f /boot/grub/grub.cfg ]] || ! efibootmgr 2>/dev/null | grep -q "GRUB"; then
+      grub-install --target=x86_64-efi --efi-directory="$esp" --bootloader-id=GRUB
+    fi
+    local grub_num
+    grub_num="$(efibootmgr 2>/dev/null | awk -F'[* ]' '/GRUB/ {sub(/^Boot/,"",$1); print $1; exit}')"
+    [[ -n "$grub_num" ]] && efibootmgr -o "$grub_num" >/dev/null 2>&1 || true
+  fi
+
+  if [[ "$(stat -f -c %T / 2>/dev/null || true)" == "btrfs" ]]; then
+    pacman -S --needed --noconfirm grub-btrfs 2>/dev/null || true
+    if [[ -f /etc/default/grub-btrfs/config ]]; then
+      sed -i 's|^#*GRUB_BTRFS_SNAPSHOT_DIR=.*|GRUB_BTRFS_SNAPSHOT_DIR="/.snapshots"|' /etc/default/grub-btrfs/config
+    fi
+  fi
+
+  if [[ -d "$DOTFILES_DIR/system/grub/hacker-box" ]] && [[ -f /etc/default/grub ]]; then
+    mkdir -p /boot/grub/themes
+    rm -rf /boot/grub/themes/hacker-box /boot/grub/themes/CyberGRUB-2077 /boot/grub/themes/neo-brutalist
+    cp -r "$DOTFILES_DIR/system/grub/hacker-box" /boot/grub/themes/
+    chmod -x /etc/grub.d/31_efi_bootnext 2>/dev/null || true
+
+    sed -i '/gettext_printf "Loading Linux/ s/^/#/' /etc/grub.d/10_linux 2>/dev/null || true
+    sed -i '/gettext_printf "Loading initial ramdisk/ s/^/#/' /etc/grub.d/10_linux 2>/dev/null || true
+    sed -i '/echo.*\$(echo "\$message"/ s/^/#/' /etc/grub.d/10_linux 2>/dev/null || true
+
+    python3 - << 'PYGRUB'
+from pathlib import Path
+g = Path("/etc/default/grub")
+gtxt = g.read_text()
+updates = {
+    "GRUB_GFXMODE": "1366x768,auto",
+    "GRUB_GFXPAYLOAD_LINUX": "text",
+    "GRUB_THEME": '"/boot/grub/themes/hacker-box/theme.txt"',
+}
+seen = set()
+out = []
+for line in gtxt.splitlines():
+    s = line.lstrip("#").strip()
+    matched = False
+    for k, v in updates.items():
+        if s.startswith(k + "="):
+            out.append(f"{k}={v}")
+            seen.add(k)
+            matched = True
+            break
+    if not matched:
+        out.append(line)
+for k, v in updates.items():
+    if k not in seen:
+        out.append(f"{k}={v}")
+g.write_text("\n".join(out) + "\n")
+PYGRUB
+  fi
+}
+
+install_plymouth_theme() {
+  echo "-> Configuring Plymouth splash (hacker-minimal) and greetd handoff..."
+  pacman -S --needed --noconfirm plymouth 2>/dev/null || true
+
+  if [[ -d "$DOTFILES_DIR/system/plymouth/hacker-minimal" ]]; then
+    mkdir -p /usr/share/plymouth/themes/hacker-minimal
+    cp -rf "$DOTFILES_DIR/system/plymouth/hacker-minimal/"* /usr/share/plymouth/themes/hacker-minimal/
+    plymouth-set-default-theme hacker-minimal 2>/dev/null || true
+  fi
+
+  if [[ -f /etc/mkinitcpio.conf ]]; then
+    python3 - << 'PYMK'
+from pathlib import Path
+import re
+m = Path("/etc/mkinitcpio.conf")
+mtxt = m.read_text()
+def patch(match):
+    hooks = match.group(1).split()
+    if "plymouth" in hooks:
+        return match.group(0)
+    if "sd-encrypt" in hooks:
+        hooks.insert(hooks.index("sd-encrypt"), "plymouth")
+    elif "encrypt" in hooks:
+        hooks.insert(hooks.index("encrypt"), "plymouth")
+    else:
+        hooks.append("plymouth")
+    return f"HOOKS=({' '.join(hooks)})"
+m.write_text(re.sub(r"^HOOKS=\(([^)]+)\)", patch, mtxt, count=1, flags=re.MULTILINE))
+PYMK
+  fi
+
+  if [[ -f /etc/default/grub ]]; then
+    python3 - << 'PYSPLASH'
+from pathlib import Path
+import re
+g = Path("/etc/default/grub")
+gtxt = g.read_text()
+required = [
+    "quiet", "splash", "loglevel=3", "rd.udev.log_level=3",
+    "rd.systemd.show_status=false", "systemd.show_status=false",
+    "vt.global_cursor_default=0"
+]
+def add_flags(match):
+    tokens = match.group(1).split()
+    for flag in required:
+        if flag not in tokens:
+            tokens.append(flag)
+    return f'GRUB_CMDLINE_LINUX_DEFAULT="{" ".join(tokens)}"'
+g.write_text(re.sub(r'^GRUB_CMDLINE_LINUX_DEFAULT="([^"]*)"', add_flags, gtxt, count=1, flags=re.MULTILINE))
+PYSPLASH
+  fi
+
+  mkdir -p /etc/systemd/system/plymouth-quit.service.d
+  cat << 'SPLASH_EOF' > /etc/systemd/system/plymouth-quit.service.d/retain-splash.conf
+[Service]
+ExecStart=
+ExecStart=-/usr/bin/plymouth quit --retain-splash
+SPLASH_EOF
+
+  # Mask tty1 getty and disable auto-VTs to avoid VT churn during boot handoff
+  systemctl mask getty@tty1.service 2>/dev/null || true
+  mkdir -p /etc/systemd/logind.conf.d
+  cat << 'LOGIND_EOF' > /etc/systemd/logind.conf.d/00-no-autovt.conf
+[Login]
+NAutoVTs=0
+ReserveVT=0
+LOGIND_EOF
+  systemctl daemon-reload 2>/dev/null || true
+
+  if [[ -d /boot/grub ]]; then
+    mkinitcpio -P
+    grub-mkconfig -o /boot/grub/grub.cfg
+  fi
+}
+
+install_system_modules() {
+  echo "-> Installing system modules (net-trust, mic-led)..."
+  if [[ -f "$DOTFILES_DIR/system/net-trust/install.sh" ]]; then
+    SUDO_USER="$REAL_USER" bash "$DOTFILES_DIR/system/net-trust/install.sh"
+  fi
+
+  if [[ -f "$DOTFILES_DIR/system/mic-led/install.sh" ]]; then
+    bash "$DOTFILES_DIR/system/mic-led/install.sh"
+  fi
+}
+
+install_spicetify() {
+  if ! command -v spicetify >/dev/null 2>&1 || [[ ! -d /opt/spotify ]]; then
+    return 0
+  fi
+  echo "-> Configuring Spicetify for Spotify..."
+  chmod a+wr /opt/spotify
+  chmod a+wr /opt/spotify/Apps -R
+  run_as_user bash "$SCRIPTS_DIR/setup-spicetify" || true
+
+  if [[ -f "$DOTFILES_DIR/system/pacman-hooks/98-spicetify-spotify.hook" ]]; then
+    mkdir -p /etc/pacman.d/hooks
+    sed -e "s|@USER@|$REAL_USER|g" -e "s|@HOME@|$REAL_HOME|g" -e "s|@SCRIPTS_DIR@|$SCRIPTS_DIR|g"       "$DOTFILES_DIR/system/pacman-hooks/98-spicetify-spotify.hook"       > /etc/pacman.d/hooks/98-spicetify-spotify.hook
+    chmod 644 /etc/pacman.d/hooks/98-spicetify-spotify.hook
+  fi
+}
+
+install_neo_login() {
+  echo "-> Installing and configuring greetd + neo-login..."
+  pacman -S --needed --noconfirm greetd cage quickshell 2>/dev/null || true
+
+  if ! pacman -Qq neo-login-git >/dev/null 2>&1 && [[ ! -d /usr/share/neo-login ]]; then
+    run_as_user paru -S --needed --noconfirm neo-login-git
+  fi
+
+  if [[ -f "$DOTFILES_DIR/system/greetd/config.toml" ]]; then
+    mkdir -p /etc/greetd
+    install -o root -g root -m 644 "$DOTFILES_DIR/system/greetd/config.toml" /etc/greetd/config.toml
+  fi
+
+  if [[ -f "$DOTFILES_DIR/system/neo-login/config.json" ]]; then
+    mkdir -p /etc/neo-login
+    install -o root -g root -m 644 "$DOTFILES_DIR/system/neo-login/config.json" /etc/neo-login/config.json
+  fi
+
+  systemctl enable greetd.service 2>/dev/null || true
+}
+
+echo "============================================================"
+echo "  arch-niri system setup (User: $REAL_USER)"
+echo "============================================================"
+
+# Install official packages from pacman.txt
+mapfile -t PACMAN_PKGS < <(read_pkg_list "$PACKAGES_DIR/pacman.txt")
+if [[ ${#PACMAN_PKGS[@]} -gt 0 ]]; then
+  echo "-> [1/4] Installing pacman packages (${#PACMAN_PKGS[@]})..."
+  pacman -Syu --needed --noconfirm "${PACMAN_PKGS[@]}"
+fi
+
+# Install paru from AUR if not present
+if ! command -v paru &>/dev/null; then
+  echo "-> [2/4] Installing paru from AUR..."
+  pacman -S --needed --noconfirm base-devel git
+  TMP_PARU="/tmp/paru-build-$REAL_USER"
+  rm -rf "$TMP_PARU"
+  run_as_user git clone https://aur.archlinux.org/paru.git "$TMP_PARU"
+  (
+    cd "$TMP_PARU"
+    run_as_user makepkg -si --noconfirm
+  )
+  rm -rf "$TMP_PARU"
+fi
+
+# Install AUR packages from paru.txt
+mapfile -t PARU_PKGS < <(read_pkg_list "$PACKAGES_DIR/paru.txt")
+if [[ ${#PARU_PKGS[@]} -gt 0 ]]; then
+  echo "-> [3/4] Installing AUR packages with paru (${#PARU_PKGS[@]})..."
+  run_as_user paru -S --needed --noconfirm "${PARU_PKGS[@]}"
+fi
+
+# Link dotfiles and validate/link scripts via auto-stow
+echo "-> [4/4] Linking dotfiles and scripts with auto-stow..."
+run_as_user bash "$SCRIPTS_DIR/auto-stow"
+
+# Install pacman hook and sync explicit package lists
+install_pacman_hook
+run_as_user bash "$SCRIPTS_DIR/sync-packages"
+
+install_neo_login
+install_system_modules
+install_grub_theme
+install_plymouth_theme
+install_spicetify
+
+# Enable base system services
+systemctl enable --now NetworkManager bluetooth 2>/dev/null || true
+systemctl enable --now power-profiles-daemon 2>/dev/null || true
+
+echo "============================================================"
+echo "✓ System setup completed."
+echo "============================================================"

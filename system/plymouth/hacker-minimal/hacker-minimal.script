@@ -1,0 +1,112 @@
+Window.SetBackgroundTopColor(0.0, 0.0, 0.0);
+Window.SetBackgroundBottomColor(0.0, 0.0, 0.0);
+
+screen_w = Window.GetWidth();
+screen_h = Window.GetHeight();
+
+mode = Plymouth.GetMode();
+in_password = 0;
+tick = 0;
+
+// Pre-rendered bilingual headers (avoids missing CJK glyphs in initramfs)
+hdr_boot_img = Image("hdr_boot.png");
+hdr_luks_img = Image("hdr_luks.png");
+if (mode == "shutdown") hdr_boot_img = Image("hdr_poweroff.png");
+else if (mode == "reboot") hdr_boot_img = Image("hdr_reboot.png");
+
+title_spr = Sprite(hdr_boot_img);
+title_spr.SetX(screen_w / 2 - hdr_boot_img.GetWidth() / 2);
+title_spr.SetY(screen_h / 2 - 44);
+
+// 20-block segmented progress bar
+seg_count = 20;
+seg_w = 14;
+seg_h = 8;
+seg_gap = 4;
+total_w = seg_count * seg_w + (seg_count - 1) * seg_gap;
+bar_x = screen_w / 2 - total_w / 2;
+bar_y = screen_h / 2 + 14;
+
+seg_on_img = Image("seg_on.png");
+seg_off_img = Image("seg_off.png");
+
+for (i = 0; i < seg_count; i++) {
+  seg_spr[i] = Sprite(seg_off_img);
+  seg_spr[i].SetPosition(bar_x + i * (seg_w + seg_gap), bar_y, 2);
+}
+
+fun make_label(text, v) {
+  img = Image.Text(text, v, v, v, 1.0, "JetBrainsMono Nerd Font 13");
+  spr = Sprite(img);
+  spr.SetX(screen_w / 2 - img.GetWidth() / 2);
+  return spr;
+}
+
+prompt_spr = make_label("", 1.0);
+prompt_spr.SetY(screen_h / 2 - 10);
+
+dots_spr = make_label("", 1.0);
+dots_spr.SetY(screen_h / 2 + 18);
+
+fun set_bar_visible(vis) {
+  for (i = 0; i < seg_count; i++) {
+    seg_spr[i].SetOpacity(vis);
+  }
+}
+
+fun refresh_callback() {
+  if (in_password == 1) return;
+  tick++;
+  // Fill all 20 segments (~1.6s on boot, ~0.4s on shutdown/reboot)
+  div = 4;
+  if (mode == "shutdown" || mode == "reboot") div = 1;
+
+  lit = Math.Int(tick / div);
+  if (lit > seg_count) lit = seg_count;
+  if (lit < 1) lit = 1;
+
+  for (i = 0; i < seg_count; i++) {
+    if (i < lit) seg_spr[i].SetImage(seg_on_img);
+    else seg_spr[i].SetImage(seg_off_img);
+  }
+}
+Plymouth.SetRefreshFunction(refresh_callback);
+
+fun password_callback(prompt_text, bullets) {
+  in_password = 1;
+  set_bar_visible(0);
+
+  title_spr.SetImage(hdr_luks_img);
+  title_spr.SetX(screen_w / 2 - hdr_luks_img.GetWidth() / 2);
+
+  p_img = Image.Text("ENTER DISK PASSPHRASE", 1.0, 1.0, 1.0, 1.0, "JetBrainsMono Nerd Font 13");
+  prompt_spr.SetImage(p_img);
+  prompt_spr.SetX(screen_w / 2 - p_img.GetWidth() / 2);
+
+  b_str = "";
+  max_b = bullets;
+  if (max_b > 24) max_b = 24;
+  for (i = 0; i < max_b; i++) b_str += "■ ";
+  if (bullets == 0) b_str = "[ _ ]";
+
+  d_img = Image.Text(b_str, 1.0, 1.0, 1.0, 1.0, "JetBrainsMono Nerd Font 14");
+  dots_spr.SetImage(d_img);
+  dots_spr.SetX(screen_w / 2 - d_img.GetWidth() / 2);
+}
+Plymouth.SetDisplayPasswordFunction(password_callback);
+
+fun normal_callback() {
+  in_password = 0;
+  tick = 0;
+  empty = Image.Text("", 1, 1, 1);
+  prompt_spr.SetImage(empty);
+  dots_spr.SetImage(empty);
+
+  title_spr.SetImage(hdr_boot_img);
+  title_spr.SetX(screen_w / 2 - hdr_boot_img.GetWidth() / 2);
+  set_bar_visible(1);
+}
+Plymouth.SetDisplayNormalFunction(normal_callback);
+
+fun message_callback(text) {}
+Plymouth.SetMessageFunction(message_callback);

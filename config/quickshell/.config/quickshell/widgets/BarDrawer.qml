@@ -1,0 +1,172 @@
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+import "../services"
+
+PanelWindow {
+    id: drawerWindow
+
+    required property string menuName
+    required property real contentHeight
+    property real panelWidth: 340
+    property real rightOffset: 12
+    property bool centered: false
+    property bool flushHeader: false
+
+    property bool _ready: false
+    Component.onCompleted: _ready = true
+
+    readonly property bool isOpen: _ready && Niri.activeBarMenu === menuName
+    readonly property int shadowSize: Theme.shadowOffset !== undefined ? Theme.shadowOffset : 6
+    readonly property real effectiveWidth: width > 0 ? Math.min(panelWidth, Math.max(240, width - shadowSize - 16)) : panelWidth
+    readonly property real topPad: flushHeader ? 0 : 14
+    readonly property real totalInnerPad: flushHeader ? (14 + Theme.borderWidth) : ((14 + Theme.borderWidth) * 2)
+    readonly property real targetHeight: height > 0 ? Math.min(contentHeight + totalInnerPad, Math.max(120, height - shadowSize - 8)) : (contentHeight + totalInnerPad)
+
+    anchors {
+        top: true
+        bottom: true
+        left: true
+        right: true
+    }
+
+    margins {
+        top: drawerWindow.flushHeader ? (Theme.barHeight - Theme.borderWidth) : Theme.barHeight
+    }
+
+    color: "transparent"
+    visible: isOpen || drawerContainer.height > 0.5
+    exclusionMode: ExclusionMode.Ignore
+    mask: isOpen ? null : emptyRegion
+
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.namespace: "quickshell-bar-drawer"
+    WlrLayershell.keyboardFocus: isOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+
+    default property alias body: innerContent.data
+
+    onIsOpenChanged: {
+        if (isOpen) {
+            keyScope.forceActiveFocus();
+        }
+    }
+
+    Region { id: emptyRegion }
+
+    FocusScope {
+        id: keyScope
+        anchors.fill: parent
+        enabled: drawerWindow.visible
+        focus: drawerWindow.isOpen
+
+        Keys.onEscapePressed: event => {
+            if (!drawerWindow.isOpen) return;
+            Niri.closeBarMenu();
+            event.accepted = true;
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            enabled: drawerWindow.isOpen
+            onClicked: Niri.closeBarMenu()
+        }
+
+        Item {
+            id: drawerContainer
+            anchors.top: parent.top
+            anchors.right: drawerWindow.centered ? undefined : parent.right
+            anchors.rightMargin: drawerWindow.centered ? 0 : Math.max(8, drawerWindow.rightOffset)
+            anchors.horizontalCenter: drawerWindow.centered ? parent.horizontalCenter : undefined
+
+            width: drawerWindow.effectiveWidth + drawerWindow.shadowSize
+            height: drawerWindow.isOpen ? (drawerWindow.targetHeight + drawerWindow.shadowSize) : 0
+            visible: height > 0.5
+            clip: true
+
+            Behavior on height {
+                NumberAnimation {
+                    duration: drawerWindow.isOpen ? 220 : 160
+                    easing.type: drawerWindow.isOpen ? Easing.OutExpo : Easing.InCubic
+                }
+            }
+
+            function syncSeamGap() {
+                if (drawerWindow.isOpen || height > 0.5) {
+                    Niri.activeBarDrawerScreen = (drawerWindow.screen && drawerWindow.screen.name) ? drawerWindow.screen.name : "";
+                    Niri.activeBarDrawerX = drawerContainer.x + Theme.borderWidth;
+                    Niri.activeBarDrawerWidth = drawerWindow.effectiveWidth - (Theme.borderWidth * 2);
+                } else if (Niri.activeBarMenu === "") {
+                    Niri.activeBarDrawerWidth = 0;
+                    Niri.activeBarDrawerScreen = (drawerWindow.screen && drawerWindow.screen.name) ? drawerWindow.screen.name : "";
+                }
+            }
+
+            onXChanged: syncSeamGap()
+            onWidthChanged: syncSeamGap()
+            onHeightChanged: syncSeamGap()
+
+            // Hard offset shadow
+            Rectangle {
+                x: drawerWindow.shadowSize
+                y: drawerWindow.shadowSize
+                width: drawerWindow.effectiveWidth
+                height: Math.max(0, drawerContainer.height - drawerWindow.shadowSize)
+                radius: Theme.radius
+                color: Theme.accent
+            }
+
+            // Drawer surface without top border so it merges with the bar
+            Rectangle {
+                id: drawerBody
+                x: 0
+                y: 0
+                width: drawerWindow.effectiveWidth
+                height: Math.max(0, drawerContainer.height - drawerWindow.shadowSize)
+                radius: Theme.radius
+                color: Theme.bg
+
+                Rectangle {
+                    anchors.left: parent.left
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
+                    width: Theme.borderWidth
+                    color: Theme.text
+                }
+
+                Rectangle {
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
+                    width: Theme.borderWidth
+                    color: Theme.text
+                }
+
+                Rectangle {
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    height: Theme.borderWidth
+                    color: Theme.text
+                }
+            }
+
+            MouseArea {
+                anchors.fill: drawerBody
+            }
+
+            Item {
+                id: innerContent
+                visible: drawerWindow.visible
+                anchors {
+                    bottom: drawerBody.bottom
+                    left: drawerBody.left
+                    right: drawerBody.right
+                    bottomMargin: 14 + Theme.borderWidth
+                    leftMargin: drawerWindow.flushHeader ? Theme.borderWidth : (14 + Theme.borderWidth)
+                    rightMargin: drawerWindow.flushHeader ? Theme.borderWidth : (14 + Theme.borderWidth)
+                }
+                height: drawerWindow.contentHeight
+            }
+        }
+    }
+}

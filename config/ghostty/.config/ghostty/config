@@ -1,0 +1,15 @@
+# WINDOW & LAYOUT
+window-decoration = false
+window-padding-x = 5
+window-padding-y = 5
+window-padding-balance = true
+confirm-close-surface = false
+
+# TYPOGRAPHY & THEME
+font-family = "JetBrainsMono Nerd Font"
+config-file = ?~/.local/state/matugen/ghostty-theme
+
+# CURSOR & INPUT
+cursor-style = block
+cursor-style-blink = false
+mouse-hide-while-typing = true

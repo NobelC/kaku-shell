@@ -1,0 +1,11 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Type = Package
+Target = *
+
+[Action]
+Description = Syncing neo-brutalism-desktop package lists (pacman.txt / paru.txt)...
+When = PostTransaction
+Exec = /usr/bin/env SUDO_USER=@USER@ /usr/bin/bash @SCRIPTS_DIR@/sync-packages

@@ -1,0 +1,20 @@
+# Shell behavior options
+setopt AUTO_CD
+setopt AUTO_PUSHD
+setopt PUSHD_IGNORE_DUPS
+setopt PUSHD_SILENT
+setopt AUTO_PARAM_SLASH
+setopt MARK_DIRS
+
+setopt INTERACTIVE_COMMENTS
+setopt EXTENDED_GLOB
+setopt GLOB_DOTS
+setopt NUMERIC_GLOB_SORT
+setopt NO_CLOBBER
+
+setopt COMPLETE_IN_WORD
+setopt ALWAYS_TO_END
+setopt NO_BEEP
+setopt NO_FLOW_CONTROL
+setopt LONG_LIST_JOBS
+setopt NOTIFY

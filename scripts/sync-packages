@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Resolve the non-root user when invoked by a root pacman hook
+if [[ $EUID -eq 0 && -n "${SUDO_USER:-}" ]]; then
+  REAL_USER="$SUDO_USER"
+elif [[ $EUID -eq 0 ]]; then
+  echo "✗ Error: sync-packages run as root without SUDO_USER set." >&2
+  exit 1
+else
+  REAL_USER="$(id -un)"
+fi
+
+REAL_HOME="$(getent passwd "$REAL_USER" | cut -d: -f6)"
+DOTFILES_DIR="$REAL_HOME/Projects/neo-brutalism-desktop"
+PACKAGES_DIR="$DOTFILES_DIR/packages"
+
+[[ -d "$DOTFILES_DIR" ]] || exit 0
+mkdir -p "$PACKAGES_DIR"
+
+# 1. Explicit official repository packages (excluding dependencies)
+TMP_PAC="$(mktemp)"
+{
+  echo "# Explicit official repository packages (auto-generated)"
+  pacman -Qqen | sort -u
+} > "$TMP_PAC"
+
+# 2. Explicit AUR and foreign packages (excluding dependencies)
+TMP_AUR="$(mktemp)"
+{
+  echo "# Explicit AUR packages (auto-generated)"
+  pacman -Qqem | sort -u
+} > "$TMP_AUR"
+
+mv "$TMP_PAC" "$PACKAGES_DIR/pacman.txt"
+mv "$TMP_AUR" "$PACKAGES_DIR/paru.txt"
+chown "$REAL_USER":"$REAL_USER" "$PACKAGES_DIR/pacman.txt" "$PACKAGES_DIR/paru.txt" 2>/dev/null || true

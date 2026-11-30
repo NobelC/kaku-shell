@@ -1,0 +1,219 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ACTION="${1:-status}"
+USER_NAME="${NET_TRUST_USER:-${SUDO_USER:-}}"
+if [[ -z "$USER_NAME" || "$USER_NAME" == "root" ]]; then
+  echo "✗ Error: set NET_TRUST_USER or run with sudo from a non-root user (SUDO_USER)." >&2
+  exit 1
+fi
+USER_HOME="$(getent passwd "$USER_NAME" | cut -d: -f6)"
+[[ -n "$USER_HOME" ]] || { echo "✗ Error: user '$USER_NAME' not found." >&2; exit 1; }
+STATE_DIR="${USER_HOME}/.local/state/quickshell"
+STATE_FILE="${STATE_DIR}/net-trust.json"
+
+mkdir -p "$STATE_DIR"
+
+get_active_con() {
+  nmcli -t -f NAME,TYPE,DEVICE con show --active \
+    | awk -F: '$2=="802-11-wireless" || $2=="802-3-ethernet" {print $1 "|" $2 "|" $3; exit}'
+}
+
+zone_to_profile() {
+  case "$1" in
+    trust-high) echo "high" ;;
+    trust-med)  echo "med"  ;;
+    *)          echo "low"  ;;
+  esac
+}
+
+assert_zone_exists() {
+  local zone="$1" raw zones=""
+  raw="$(busctl call org.fedoraproject.FirewallD1 /org/fedoraproject/FirewallD1 \
+    org.fedoraproject.FirewallD1.zone getZones 2>/dev/null || true)"
+  if [[ -n "$raw" ]]; then
+    zones="$(grep -oE '"[^"]+"' <<< "$raw" | tr -d '"' | paste -sd' ' - || true)"
+  else
+    zones="$(firewall-cmd --get-zones 2>/dev/null || true)"
+  fi
+
+  if [[ " $zones " != *" $zone "* ]]; then
+    echo "✗ Error: firewalld zone '$zone' does not exist (run system/net-trust/install.sh)." >&2
+    return 1
+  fi
+}
+
+change_zone_fast() {
+  local zone="$1" iface="$2"
+  [[ -n "$iface" ]] || return 0
+  if ! busctl call org.fedoraproject.FirewallD1 /org/fedoraproject/FirewallD1 \
+    org.fedoraproject.FirewallD1.zone changeZoneOfInterface ss "$zone" "$iface" >/dev/null 2>&1; then
+    if ! firewall-cmd --zone="$zone" --change-interface="$iface" >/dev/null 2>&1; then
+      echo "✗ Error: failed to apply zone '$zone' to interface '$iface'." >&2
+      return 1
+    fi
+  fi
+}
+
+get_zone_of_iface_fast() {
+  local iface="$1" raw
+  raw="$(busctl call org.fedoraproject.FirewallD1 /org/fedoraproject/FirewallD1 \
+    org.fedoraproject.FirewallD1.zone getZoneOfInterface s "$iface" 2>/dev/null || true)"
+  if [[ "$raw" =~ \"([^\"]+)\" ]]; then
+    echo "${BASH_REMATCH[1]}"
+  else
+    firewall-cmd --get-zone-of-interface="$iface" 2>/dev/null || echo "trust-low"
+  fi
+}
+
+query_zone_runtime_fast() {
+  local zone="$1"
+  local raw_svcs raw_ports svcs="" ports=""
+  raw_svcs="$(busctl call org.fedoraproject.FirewallD1 /org/fedoraproject/FirewallD1 \
+    org.fedoraproject.FirewallD1.zone getServices s "$zone" 2>/dev/null || true)"
+  raw_ports="$(busctl call org.fedoraproject.FirewallD1 /org/fedoraproject/FirewallD1 \
+    org.fedoraproject.FirewallD1.zone getPorts s "$zone" 2>/dev/null || true)"
+
+  if [[ -n "$raw_svcs" ]]; then
+    svcs="$(grep -oE '"[^"]+"' <<< "$raw_svcs" | tr -d '"' | paste -sd' ' - || true)"
+  fi
+  if [[ -n "$raw_ports" ]]; then
+    ports="$(grep -oE '"[^"]+"' <<< "$raw_ports" | tr -d '"' | paste -d'/' - - | paste -sd' ' - || true)"
+  fi
+  printf '%s\n%s\n' "$svcs" "$ports"
+}
+
+write_state() {
+  local con="$1" iface="$2" zone="$3" snitch_override="${4:-}" skip_query="${5:-0}"
+  local profile snitch services="" ports=""
+  profile="$(zone_to_profile "$zone")"
+
+  if [[ -n "$snitch_override" ]]; then
+    snitch="$snitch_override"
+  else
+    snitch="$(systemctl is-active opensnitchd 2>/dev/null || true)"
+    [[ -z "$snitch" ]] && snitch="inactive"
+  fi
+
+  if [[ "$skip_query" == "1" ]]; then
+    if [[ "$profile" == "high" ]]; then
+      services="mdns ssh"
+      ports="22000/tcp 22000/udp 21027/udp 53317/tcp 53317/udp"
+    fi
+  else
+    local queried
+    queried="$(query_zone_runtime_fast "$zone")"
+    services="$(sed -n '1p' <<< "$queried")"
+    ports="$(sed -n '2p' <<< "$queried")"
+  fi
+
+  jq -n \
+    --arg con "$con" \
+    --arg iface "$iface" \
+    --arg zone "$zone" \
+    --arg profile "$profile" \
+    --arg snitch "$snitch" \
+    --arg services "$services" \
+    --arg ports "$ports" \
+    '{connection: $con, iface: $iface, zone: $zone, profile: $profile, opensnitch: $snitch, services: $services, ports: $ports}' \
+    > "$STATE_FILE"
+  if [[ $EUID -eq 0 ]]; then chown "${USER_NAME}:${USER_NAME}" "$STATE_FILE"; fi
+}
+
+sync_opensnitch() {
+  local profile="$1"
+  if [[ "$profile" == "high" ]]; then
+    systemctl --no-block stop opensnitchd 2>/dev/null || true
+  else
+    systemctl --no-block start opensnitchd 2>/dev/null || true
+  fi
+}
+
+case "$ACTION" in
+  set)
+    PROFILE="${2:-}"
+    TARGET_CON="${3:-}"
+    ACTIVE="$(get_active_con)"
+    CON_NAME="${TARGET_CON:-${ACTIVE%%|*}}"
+    REST="${ACTIVE#*|}"
+    CON_TYPE="${REST%%|*}"
+    IFACE="${REST#*|}"
+
+    [[ -n "$CON_NAME" ]] || { echo "✗ Error: no active connection." >&2; exit 1; }
+
+    case "$PROFILE" in
+      high) ZONE="trust-high"; MAC_MODE="permanent"; MDNS="2"; DOT="0"; SNITCH="inactive" ;;
+      med)  ZONE="trust-med";  MAC_MODE="stable";    MDNS="0"; DOT="1"; SNITCH="active"   ;;
+      low)  ZONE="trust-low";  MAC_MODE="random";    MDNS="0"; DOT="2"; SNITCH="active"   ;;
+      *)    echo "✗ Error: invalid profile '$PROFILE' (use: high | med | low)." >&2; exit 1 ;;
+    esac
+
+    assert_zone_exists "$ZONE"
+
+    nm_args=(connection.zone "$ZONE" connection.mdns "$MDNS" connection.dns-over-tls "$DOT")
+    [[ "$CON_TYPE" == "802-11-wireless" ]] && nm_args+=(wifi.cloned-mac-address "$MAC_MODE")
+
+    nmcli con modify "$CON_NAME" "${nm_args[@]}" &
+    change_zone_fast "$ZONE" "$IFACE" &
+    sync_opensnitch "$PROFILE"
+    wait
+
+    write_state "$CON_NAME" "$IFACE" "$ZONE" "$SNITCH" 1
+    ;;
+
+  pass)
+    SVC="${2:-}"
+    MINS="${3:-15}"
+    SECS="$((MINS * 60))"
+    ZONE="trust-med"
+
+    assert_zone_exists "$ZONE"
+
+    case "$SVC" in
+      ssh)
+        firewall-cmd --zone="$ZONE" --add-port=22/tcp --timeout="${SECS}s" >/dev/null
+        ;;
+      syncthing)
+        firewall-cmd --zone="$ZONE" --add-port=22000/tcp --add-port=22000/udp --add-port=21027/udp --timeout="${SECS}s" >/dev/null
+        ;;
+      localsend)
+        firewall-cmd --zone="$ZONE" --add-port=53317/tcp --add-port=53317/udp --timeout="${SECS}s" >/dev/null
+        ;;
+      *)
+        echo "✗ Error: unknown service '$SVC' (use: ssh | syncthing | localsend)." >&2
+        exit 1
+        ;;
+    esac
+
+    ACTIVE="$(get_active_con)"
+    CON_NAME="${ACTIVE%%|*}"
+    IFACE="${ACTIVE##*|}"
+    CUR_ZONE="$(get_zone_of_iface_fast "$IFACE")"
+    write_state "$CON_NAME" "$IFACE" "$CUR_ZONE"
+    ;;
+
+  sync|status)
+    ACTIVE="$(get_active_con)"
+    if [[ -z "$ACTIVE" ]]; then
+      write_state "" "" "trust-low" "inactive" 1
+      exit 0
+    fi
+    CON_NAME="${ACTIVE%%|*}"
+    IFACE="${ACTIVE##*|}"
+    ZONE="$(nmcli -g connection.zone con show "$CON_NAME" 2>/dev/null || true)"
+    [[ -z "$ZONE" ]] && ZONE="trust-low"
+    if ! assert_zone_exists "$ZONE" 2>/dev/null; then
+      echo "⚠ Warning: zone '$ZONE' does not exist in firewalld; falling back to 'trust-low'." >&2
+      ZONE="trust-low"
+      assert_zone_exists "$ZONE"
+    fi
+    change_zone_fast "$ZONE" "$IFACE"
+    sync_opensnitch "$(zone_to_profile "$ZONE")"
+    write_state "$CON_NAME" "$IFACE" "$ZONE"
+    ;;
+
+  *)
+    echo "Usage: net-trust-apply [set <high|med|low> [con]|pass <ssh|syncthing|localsend> [mins]|sync|status]" >&2
+    exit 1
+    ;;
+esac

@@ -1,0 +1,10 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = spotify
+
+[Action]
+Description = Restoring /opt/spotify permissions and re-applying Spicetify...
+When = PostTransaction
+Exec = /usr/bin/bash -c 'chmod a+wr /opt/spotify && chmod a+wr /opt/spotify/Apps -R && sudo -u @USER@ HOME=@HOME@ @SCRIPTS_DIR@/setup-spicetify || true'

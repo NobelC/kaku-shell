@@ -1,0 +1,11 @@
+:root {
+  --zen-radius: 0px !important;
+  --zen-border-radius: 0px !important;
+  --arrowpanel-border-radius: 0px !important;
+}
+
+*,
+*::before,
+*::after {
+  border-radius: 0px !important;
+}

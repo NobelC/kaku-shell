@@ -1,0 +1,93 @@
+// Global defaults
+window-rule {
+    geometry-corner-radius 0
+    clip-to-geometry true
+    open-fullscreen false
+    default-column-width { proportion 1.0; }
+}
+
+// Security and system portals
+window-rule {
+    match app-id=r#"(?i)^(polkit-gnome-authentication-agent-1|polkit-gnome.*|xdg-desktop-portal.*|org\.freedesktop\.impl\.portal.*|zenity|spotify-launcher)$"#
+    open-floating true
+    block-out-from "screen-capture"
+}
+
+window-rule {
+    match app-id=r#"^(xdg-desktop-portal|org\.freedesktop\.impl\.portal\.desktop)\.(gtk|gnome)$"#
+    default-column-width { proportion 0.60; }
+    default-window-height { proportion 0.70; }
+}
+
+window-rule {
+    match app-id=r#"^(org\.keepassxc\.KeePassXC|keepassxc)$"#
+    open-floating true
+    default-column-width { proportion 0.55; }
+    default-window-height { proportion 0.65; }
+    block-out-from "screen-capture"
+}
+
+// Common file and settings dialogs
+window-rule {
+    match title=r#"(?i)^(open|abrir|save|guardar|select|seleccionar|choose|elegir|file upload|subir|añadir|export|import|open file|save file|save as|imprimir|print|preferences|preferencias|settings|configuración|font|fuente|color|find|replace|buscar|reemplazar|properties|propiedades|about|acerca de).*"#
+    open-floating true
+    default-column-width { proportion 0.60; }
+    default-window-height { proportion 0.70; }
+}
+
+// Floating utilities and browser popups
+window-rule {
+    match app-id=r#"^tui\.(float|popup)$"#
+    open-floating true
+    default-column-width { proportion 0.50; }
+    default-window-height { proportion 0.60; }
+}
+
+window-rule {
+    match app-id=r#"^(org\.localsend\.localsend_app|localsend)$"#
+    open-floating true
+    default-column-width { proportion 0.45; }
+    default-window-height { proportion 0.60; }
+}
+
+window-rule {
+    match title=r#"^Picture-in-Picture$"#
+    open-floating true
+}
+
+window-rule {
+    match app-id=r#"^(firefox|zen|zen-alpha|app\.zen_browser\.zen)$"# title=r#"^(Extension:|Library|About|Save As|Opening ).*"#
+    open-floating true
+}
+
+// Media, office and gaming
+window-rule {
+    match app-id=r#"^mpv$"#
+    open-fullscreen true
+}
+
+window-rule {
+    match app-id=r#"^(wps|wpp|et|wpspdf)$"#
+    open-maximized true
+}
+
+window-rule {
+    match app-id=r#"^(wps|wpp|et|wpspdf|wpsoffice)$"# title=r#".*(License|Agreement|Settings|Options|Save|Open).*"#
+    open-floating true
+}
+
+window-rule {
+    match app-id=r#"(?i)^(wps|et|wpp|wpspdf|DesktopEditors|onlyoffice.*)$"# title=r#"^$"#
+    open-floating true
+}
+
+window-rule {
+    match app-id=r#"^steam$"# title=r#"^Steam$"#
+    open-maximized true
+}
+
+window-rule {
+    match app-id=r#"^steam$"#
+    exclude title=r#"^Steam$"#
+    open-floating true
+}

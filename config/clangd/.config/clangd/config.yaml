@@ -1,0 +1,9 @@
+# CLANGD — Global fallback flags for C/C++ projects without compile_commands.json
+CompileFlags:
+  Add:
+    - -std=c++20
+    - -Wall
+    - -Wextra
+
+Diagnostics:
+  UnusedIncludes: Strict

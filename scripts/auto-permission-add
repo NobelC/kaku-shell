@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPTS_DIR="$HOME/Projects/neo-brutalism-desktop/scripts"
+BIN_TARGET="$HOME/.local/bin"
+
+mkdir -p "$BIN_TARGET"
+
+# Validate only passed arguments, or scan all files in scripts/
+if [[ $# -gt 0 ]]; then
+  TARGETS=()
+  for arg in "$@"; do
+    if [[ -f "$arg" ]]; then
+      TARGETS+=("$(realpath "$arg")")
+    elif [[ -f "$SCRIPTS_DIR/$arg" ]]; then
+      TARGETS+=("$SCRIPTS_DIR/$arg")
+    else
+      echo "✗ Not found: $arg" >&2
+    fi
+  done
+else
+  mapfile -t TARGETS < <(find "$SCRIPTS_DIR" -maxdepth 1 -type f | sort)
+fi
+
+validate_syntax() {
+  local file="$1"
+  local first_line
+  first_line="$(head -n 1 "$file")"
+
+  case "$first_line" in
+    *bash*)
+      bash -n "$file" || return 1
+      if command -v shellcheck &>/dev/null; then
+        shellcheck --severity=warning "$file" || return 1
+      fi
+      ;;
+    *sh*)
+      sh -n "$file" || return 1
+      if command -v shellcheck &>/dev/null; then
+        shellcheck --severity=warning "$file" || return 1
+      fi
+      ;;
+    *python*)
+      python3 -m py_compile "$file" || return 1
+      ;;
+    *)
+      echo "  ⚠ Unrecognized shebang in $file (skipping strict check)"
+      return 0
+      ;;
+  esac
+}
+
+for script in "${TARGETS[@]}"; do
+  name="$(basename "$script")"
+  clean_name="${name%.*}"
+
+  if validate_syntax "$script"; then
+    chmod +x "$script"
+    ln -sf "$script" "$BIN_TARGET/$clean_name"
+    echo "✓ [$name] Valid syntax -> +x and linked as '$clean_name'"
+  else
+    chmod -x "$script" 2>/dev/null || true
+    echo "✗ [$name] Syntax error -> permissions revoked" >&2
+  fi
+done
+
+# Run smoke tests only when explicitly requested via AUTO_STOW_RUN_TESTS=1
+if [[ $# -eq 0 && -x "$SCRIPTS_DIR/_tests/smoke.sh" && "${AUTO_STOW_RUN_TESTS:-0}" == "1" ]]; then
+  echo "-> Running smoke tests..."
+  bash "$SCRIPTS_DIR/_tests/smoke.sh"
+fi

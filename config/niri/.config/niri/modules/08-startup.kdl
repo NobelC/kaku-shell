@@ -1,0 +1,37 @@
+// Wayland and systemd environment
+spawn-sh-at-startup "dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP NIRI_SOCKET"
+
+// Polkit authentication agent
+spawn-at-startup "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1"
+
+// Desktop shell
+spawn-at-startup "qs"
+
+// Night light color temperature
+spawn-sh-at-startup "\"$HOME/.local/bin/night-light\" apply"
+
+// Dynamic wallpapers (awww desktop + swaybg overview)
+spawn-at-startup "awww-daemon" "--format" "xrgb"
+spawn-sh-at-startup "[ -L \"$HOME/.local/state/quickshell/current-wallpaper\" ] && awww img \"$(readlink -f \"$HOME/.local/state/quickshell/current-wallpaper\")\" --transition-type none"
+spawn-sh-at-startup "[ -f \"$HOME/.local/state/quickshell/overview-wallpaper.jpg\" ] && swaybg -i \"$HOME/.local/state/quickshell/overview-wallpaper.jpg\" -m fill"
+
+// Power, lid, and display management
+spawn-sh-at-startup "systemctl --user restart smart-lid.service smart-idle.service"
+spawn-sh-at-startup "\"$HOME/.local/bin/display-manager\" watch"
+
+// Interactive firewall UI
+spawn-at-startup "opensnitch-ui" "--background"
+
+// Clipboard persistence and history
+spawn-at-startup "wl-clip-persist" "--clipboard" "regular"
+spawn-sh-at-startup "wl-paste --type text --watch cliphist store"
+spawn-sh-at-startup "wl-paste --type image --watch cliphist store"
+
+// Sync microphone mute LED
+spawn-sh-at-startup "\"$HOME/.local/bin/mic-toggle\" --sync"
+
+// Removable drive automounting
+spawn-at-startup "udiskie" "--automount" "--notify" "--no-tray" "--no-file-manager"
+
+// Unmute internal speakers under pro-audio profile
+spawn-sh-at-startup "sleep 1 && amixer -c 0 sset Master unmute 100% >/dev/null 2>&1; amixer -c 0 sset Speaker unmute 100% >/dev/null 2>&1; amixer -c 0 sset 'Auto-Mute Mode' Disabled >/dev/null 2>&1"

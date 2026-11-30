@@ -1,0 +1,10 @@
+/* Neo-brutalist sharp geometry for Spotify (arch-niri) */
+* {
+  border-radius: 0 !important;
+}
+
+.Root__main-view,
+.Root__nav-bar,
+.Root__now-playing-bar {
+  border: 1px solid var(--spice-misc);
+}

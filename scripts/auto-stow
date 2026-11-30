@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+DOTFILES_DIR="$HOME/Projects/neo-brutalism-desktop"
+CONFIG_DIR="$DOTFILES_DIR/config"
+SCRIPTS_DIR="$DOTFILES_DIR/scripts"
+
+# Remove broken symlinks pointing to this repository
+find "$HOME" -maxdepth 3 -xtype l -lname "*Projects/neo-brutalism-desktop*" -delete 2>/dev/null || true
+
+# Stow requested packages or all packages under config/
+if [[ $# -gt 0 ]]; then
+  PACKAGES=("$@")
+else
+  mapfile -t PACKAGES < <(find "$CONFIG_DIR" -mindepth 1 -maxdepth 1 -type d -printf "%f\n" | sort)
+fi
+
+# Ensure dynamic Niri include files exist
+mkdir -p "$CONFIG_DIR/niri/.config/niri"
+[[ -f "$CONFIG_DIR/niri/.config/niri/privacy-rules.kdl" ]] || echo "// Dynamic privacy mode rules (inactive)" > "$CONFIG_DIR/niri/.config/niri/privacy-rules.kdl"
+
+echo "-> Stowing packages from config/: ${PACKAGES[*]}"
+stow -R -v -d "$CONFIG_DIR" -t "$HOME" "${PACKAGES[@]}"
+
+# Validate syntax, set +x, and link scripts into ~/.local/bin
+echo "-> Validating and linking scripts..."
+bash "$SCRIPTS_DIR/auto-permission-add"
+
+echo "✓ Dotfiles and scripts updated."
