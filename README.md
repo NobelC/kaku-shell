@@ -2,6 +2,8 @@
 
 > A modular desktop built on **Arch Linux**, the *scrollable-tiling* compositor **Niri**, and **QML** widgets in **Quickshell**, unified under a Japanese industrial neo-brutalist visual language and a dynamic palette generated from every wallpaper with **Matugen**.
 
+>If something goes wrong or the graphical session freezes, switch to a text console (TTY) using Ctrl + Alt + F3 (or Ctrl + Alt + F2), log in, and check the logs or revert the last change before opening an issue in the repository.
+
 The visual philosophy is very deliberate: ninety-degree corners, bold two- or three-pixel frames, solid offset shadows with no blur, bilingual technical labels, and block-segmented gauges. This same grammar governs the compositor, the Quickshell bar and panels, the session manager, the terminal, the editor, the file manager, the media player, the GTK themes, and the system boot sequence, making the desktop behave as a single, coherent instrument.
 
 ---
