@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import "../../services"
+import "../common"
 
 Item {
     id: root
@@ -12,7 +13,6 @@ Item {
     }
 
     readonly property bool isActive: mouseArea.containsMouse || Niri.activeBarMenu === "bluetooth"
-    readonly property bool showBattery: Bluetooth.powered && Bluetooth.connected && Bluetooth.hasBattery
     readonly property color activeColor: {
         if (!Bluetooth.powered) return Theme.muted;
         if (!Bluetooth.connected) return Theme.accent;
@@ -20,14 +20,20 @@ Item {
         return Theme.highlight;
     }
 
-    // Outer 1px frame
+    readonly property string statusText: {
+        if (!Bluetooth.powered || !Bluetooth.connected) return "---";
+        if (Bluetooth.hasBattery) return Bluetooth.batteryPercent + "%";
+        return String(Bluetooth.connectedCount).padStart(2, "0");
+    }
+
+    // Outer 1px frame (always visible)
     Rectangle {
         anchors.fill: parent
         radius: Theme.radius
         color: "transparent"
         border.width: 1
         border.color: root.activeColor
-        opacity: root.isActive ? 1.0 : (Bluetooth.connected ? 0.65 : 0.0)
+        opacity: root.isActive ? 1.0 : 0.65
 
         Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
         Behavior on border.color { ColorAnimation { duration: Theme.animFast } }
@@ -38,9 +44,16 @@ Item {
         anchors.fill: parent
         anchors.margins: 3
         radius: Theme.radius
-        color: root.isActive ? root.activeColor : (Bluetooth.connected ? Theme.card : "transparent")
+        color: root.isActive ? root.activeColor : Theme.card
+        clip: true
 
         Behavior on color { ColorAnimation { duration: Theme.animFast } }
+
+        BarModuleHalftone {
+            dotColor: root.isActive ? Theme.bg : root.activeColor
+            dotAlpha: root.isActive ? 0.48 : 0.42
+            fadeRatio: 0.85
+        }
     }
 
     RowLayout {
@@ -62,17 +75,15 @@ Item {
 
         // Vertical divider
         Rectangle {
-            visible: root.showBattery
             Layout.preferredWidth: 1
             Layout.preferredHeight: 10
             color: root.isActive ? Theme.bg : Theme.border
             opacity: 0.75
         }
 
-        // Connected device battery percentage
+        // Battery percentage, connected count, or --- when off/disconnected
         Text {
-            visible: root.showBattery
-            text: Bluetooth.batteryPercent + "%"
+            text: root.statusText
             color: root.isActive ? Theme.bg : root.activeColor
             font.family: Theme.fontFamily
             font.pixelSize: 9

@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import "../../services"
+import "../common"
 
 Item {
     id: root
@@ -40,8 +41,15 @@ Item {
         anchors.margins: 3
         radius: Theme.radius
         color: root.isActive ? root.activeColor : Theme.card
+        clip: true
 
         Behavior on color { ColorAnimation { duration: Theme.animFast } }
+
+        BarModuleHalftone {
+            dotColor: root.isActive ? Theme.bg : root.activeColor
+            dotAlpha: root.isActive ? 0.48 : 0.42
+            fadeRatio: 0.85
+        }
     }
 
     RowLayout {

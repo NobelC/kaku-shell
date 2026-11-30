@@ -9,7 +9,8 @@ Item {
     implicitHeight: 24
 
     readonly property var enLocale: Qt.locale("en_US")
-    readonly property bool isActive: true
+    readonly property bool isActive: mouseArea.containsMouse || Niri.activeBarMenu === "dashboard"
+    readonly property color activeColor: Theme.accent
     readonly property color fgColor: isActive ? Theme.bg : Theme.text
 
     SystemClock {
@@ -23,62 +24,27 @@ Item {
         radius: Theme.radius
         color: "transparent"
         border.width: 1
-        border.color: Theme.accent
-        opacity: root.isActive ? 1.0 : 0.0
+        border.color: root.activeColor
+        opacity: root.isActive ? 1.0 : 0.65
 
         Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
+        Behavior on border.color { ColorAnimation { duration: Theme.animFast } }
     }
 
-    // Inner solid fill separated by a 3px gap
+    // Inner fill with inverted left halftone
     Rectangle {
         anchors.fill: parent
         anchors.margins: 3
         radius: Theme.radius
-        color: Theme.accent
+        color: root.isActive ? root.activeColor : Theme.card
         clip: true
 
-        Canvas {
-            id: clockHalftone
-            anchors.fill: parent
-            antialiasing: true
+        Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
-            Connections {
-                target: Theme
-                function onBgChanged() { clockHalftone.requestPaint(); }
-                function onAccentChanged() { clockHalftone.requestPaint(); }
-            }
-
-            onWidthChanged: requestPaint()
-            onHeightChanged: requestPaint()
-
-            onPaint: {
-                const ctx = getContext("2d");
-                ctx.clearRect(0, 0, width, height);
-                if (width <= 0 || height <= 0) return;
-
-                const step = 4;
-                const baseR = 1.15;
-                const fadeLimit = width * 0.50;
-
-                for (let y = step / 2; y < height; y += step) {
-                    const rowOffset = (Math.floor(y / step) % 2) * (step / 2);
-                    for (let x = step / 2 + rowOffset; x < fadeLimit; x += step) {
-                        const progress = Math.min(1.0, Math.max(0.0, x / fadeLimit));
-                        const factor = Math.pow(1.0 - progress, 1.5);
-                        if (factor <= 0.02) continue;
-
-                        const r = baseR * (0.35 + 0.65 * factor);
-                        ctx.fillStyle = Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.48 * factor).toString();
-                        ctx.beginPath();
-                        ctx.arc(x, y, r, 0, Math.PI * 2);
-                        ctx.fill();
-                    }
-                }
-            }
+        BarModuleHalftone {
+            dotColor: root.isActive ? Theme.bg : root.activeColor
+            dotAlpha: root.isActive ? 0.48 : 0.42
         }
-        opacity: root.isActive ? 1.0 : 0.0
-
-        Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
     }
 
     Row {
