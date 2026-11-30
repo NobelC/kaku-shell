@@ -7,10 +7,10 @@ BarDrawer {
     id: drawer
     menuName: "capture"
     panelWidth: 330
-    rightOffset: 245
-    contentHeight: root.implicitHeight
-
+    anchorToIcon: true
+    contentHeight: root.implicitHeight    
     flushHeader: true
+
     component ActionTile: Rectangle {
         id: tile
         required property string glyph
@@ -319,6 +319,6 @@ BarDrawer {
                 }
             }
         }
-        }
+      }
     }
 }

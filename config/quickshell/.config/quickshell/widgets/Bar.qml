@@ -122,6 +122,19 @@ PanelWindow {
             NowPlaying {}
         }
 
+        // Center-left utility modules: capture, night light, external displays
+        RowLayout {
+            anchors.right: clockWidget.left
+            anchors.rightMargin: 10
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.verticalCenterOffset: -1
+            spacing: 0
+
+            CaptureIcon {}
+            NightLight {}
+            DisplayIcon {}
+        }
+
         // Center module: clock and dashboard trigger
         Clock {
             id: clockWidget
@@ -129,7 +142,7 @@ PanelWindow {
             anchors.verticalCenterOffset: -1
         }
 
-        // Right modules: capture, displays, night light, notifications, connectivity, power
+        // Right modules: notifications, connectivity, power
         RowLayout {
             anchors.right: parent.right
             anchors.rightMargin: 10
@@ -137,9 +150,6 @@ PanelWindow {
             anchors.verticalCenterOffset: -1
             spacing: 4
 
-            CaptureIcon {}
-            DisplayIcon {}
-            NightLight {}
             NotificationIcon {}
             Bluetooth {}
             Audio {}

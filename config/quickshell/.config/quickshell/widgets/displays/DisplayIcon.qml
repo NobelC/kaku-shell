@@ -56,7 +56,8 @@ Item {
         cursorShape: Qt.PointingHandCursor
         onClicked: {
             Displays.refresh();
-            Niri.toggleBarMenu("displays");
-        }
+            const centerX = root.mapToItem(null, root.width / 2, 0).x;
+            Niri.toggleBarMenu("displays", centerX);
+          }    
     }
 }

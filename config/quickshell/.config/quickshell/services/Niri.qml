@@ -38,14 +38,17 @@ Singleton {
     property string activeBarDrawerScreen: ""
     property real activeBarDrawerX: 0
     property real activeBarDrawerWidth: 0
+    property real activeBarAnchorX: -1
 
-    function toggleBarMenu(name) {
+    function toggleBarMenu(name, anchorX) {
         if (root.activeBarMenu === name) {
             root.activeBarMenu = "";
             root.activeBarDrawerWidth = 0;
             root.activeBarDrawerScreen = "";
+            root.activeBarAnchorX = -1;
             notifyLauncherState(false);
         } else {
+            root.activeBarAnchorX = (anchorX !== undefined && anchorX >= 0) ? anchorX : -1;
             root.activeBarMenu = name;
             notifyLauncherState(true);
         }
@@ -56,6 +59,7 @@ Singleton {
             root.activeBarMenu = "";
             root.activeBarDrawerWidth = 0;
             root.activeBarDrawerScreen = "";
+            root.activeBarAnchorX = -1;
             notifyLauncherState(false);
         }
     }

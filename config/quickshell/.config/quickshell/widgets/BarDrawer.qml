@@ -11,6 +11,7 @@ PanelWindow {
     property real panelWidth: 340
     property real rightOffset: 12
     property bool centered: false
+    property bool anchorToIcon: false
     property bool flushHeader: false
 
     property bool _ready: false
@@ -73,12 +74,21 @@ PanelWindow {
 
         Item {
             id: drawerContainer
+            readonly property bool useAnchor: drawerWindow.anchorToIcon && Niri.activeBarAnchorX >= 0
+            readonly property real screenW: drawerWindow.width > 0
+                ? drawerWindow.width
+                : (drawerWindow.screen ? drawerWindow.screen.width : 1920)
+            readonly property real anchoredLeft: Math.max(
+                8,
+                Math.min(screenW - drawerWindow.effectiveWidth - 8, Niri.activeBarAnchorX - (drawerWindow.effectiveWidth / 2))
+            )
+
             anchors.top: parent.top
-            anchors.right: drawerWindow.centered ? undefined : parent.right
-            anchors.rightMargin: drawerWindow.centered ? 0 : Math.max(8, drawerWindow.rightOffset)
-            anchors.horizontalCenter: drawerWindow.centered ? parent.horizontalCenter : undefined
-            
-            //We avoid recalculation every time a new element appears in the expandable panels
+            anchors.left: useAnchor ? parent.left : undefined
+            anchors.leftMargin: useAnchor ? anchoredLeft : 0
+            anchors.right: (!drawerWindow.centered && !useAnchor) ? parent.right : undefined
+            anchors.rightMargin: (!drawerWindow.centered && !useAnchor) ? Math.max(8, drawerWindow.rightOffset) : 0
+            anchors.horizontalCenter: drawerWindow.centered ? parent.horizontalCenter : undefined            //We avoid recalculation every time a new element appears in the expandable panels
             property bool _animatingOpenClose: false
 
             Connections {

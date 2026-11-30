@@ -10,7 +10,7 @@ BarDrawer {
     id: drawer
     menuName: "displays"
     panelWidth: 360
-    rightOffset: 120
+    anchorToIcon: true
     contentHeight: root.implicitHeight
 
     flushHeader: true

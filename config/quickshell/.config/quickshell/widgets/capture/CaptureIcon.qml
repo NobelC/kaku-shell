@@ -12,33 +12,27 @@ Item {
     }
 
     readonly property bool isActive: mouseArea.containsMouse || Niri.activeBarMenu === "capture"
+    readonly property color activeColor: Capture.recording ? Theme.warn : Theme.accent
 
-    // Double-frame red pill while recording
+    // Outer 1px frame
     Rectangle {
-        visible: Capture.recording
         anchors.fill: parent
         radius: Theme.radius
         color: "transparent"
         border.width: 1
-        border.color: Theme.warn
+        border.color: root.activeColor
+        opacity: (root.isActive || Capture.recording) ? 1.0 : 0.0
+
+        Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
+        Behavior on border.color { ColorAnimation { duration: Theme.animFast } }
     }
 
+    // Inner fill separated by a 3px gap
     Rectangle {
-        visible: Capture.recording
         anchors.fill: parent
         anchors.margins: 3
         radius: Theme.radius
-        color: mouseArea.containsMouse ? Theme.warn : Theme.card
-
-        Behavior on color { ColorAnimation { duration: Theme.animFast } }
-    }
-
-    // Idle background
-    Rectangle {
-        visible: !Capture.recording
-        anchors.fill: parent
-        radius: Theme.radius
-        color: root.isActive ? Theme.accent : "transparent"
+        color: root.isActive ? root.activeColor : (Capture.recording ? Theme.card : "transparent")
 
         Behavior on color { ColorAnimation { duration: Theme.animFast } }
     }
@@ -64,7 +58,7 @@ Item {
 
         Text {
             text: "󰑊"
-            color: mouseArea.containsMouse ? Theme.bg : Theme.warn
+            color: root.isActive ? Theme.bg : Theme.warn
             font.family: Theme.fontFamily
             font.pixelSize: 11
 
@@ -78,7 +72,7 @@ Item {
 
         Text {
             text: Capture.elapsedText
-            color: mouseArea.containsMouse ? Theme.bg : Theme.warn
+            color: root.isActive ? Theme.bg : Theme.warn
             font.family: Theme.fontFamily
             font.pixelSize: 9
             font.bold: true
@@ -99,8 +93,9 @@ Item {
             } else if (mouse.button === Qt.RightButton) {
                 Capture.captureRegion();
             } else {
-                Niri.toggleBarMenu("capture");
-            }
+                const centerX = root.mapToItem(null, root.width / 2, 0).x;
+                Niri.toggleBarMenu("capture", centerX);
+              }        
         }
     }
 }
