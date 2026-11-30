@@ -231,17 +231,242 @@ BarDrawer {
             Layout.rightMargin: 14
             spacing: 10
 
+            // DND schedule configuration card
+            Rectangle {
+                visible: root.scheduleExpanded
+                Layout.fillWidth: true
+                implicitHeight: schedCol.implicitHeight + 16
+                radius: Theme.radius
+                color: Theme.card
+                border.width: Theme.borderWidth
+                border.color: Notifications.scheduleEnabled ? Theme.accent : Theme.border
 
-        // Grouped notification history
-        ScrollList {
-            id: histList
-            visible: Notifications.history.length > 0
-            items: root.groupedHistory
-            keyProp: "key"
-            maxHeight: root.maxListHeight
-            itemSpacing: 8
+                Rectangle {
+                    anchors.left: parent.left
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
+                    anchors.margins: Theme.borderWidth
+                    width: 3
+                    color: Notifications.scheduleEnabled ? Theme.accent : Theme.muted
+                }
 
-            delegate: Rectangle {
+                ColumnLayout {
+                    id: schedCol
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.topMargin: 8
+                    anchors.leftMargin: 13
+                    anchors.rightMargin: 10
+                    spacing: 8
+
+                    // Header row + master toggle
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 6
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: "DND-SCHED // 静粛時間"
+                            color: Theme.text
+                            font.family: Theme.cjkFont
+                            font.pixelSize: 10
+                            font.bold: true
+                            font.letterSpacing: Theme.trackingNormal
+                        }
+
+                        Text {
+                            text: Notifications.scheduledDndActive
+                                ? "ACTIVE"
+                                : (Notifications.scheduleEnabled ? "ARMED" : "OFF")
+                            color: Notifications.scheduledDndActive
+                                ? Theme.warn
+                                : (Notifications.scheduleEnabled ? Theme.accent : Theme.muted)
+                            font.family: Theme.codeTagFont
+                            font.pixelSize: 9
+                            font.bold: true
+                        }
+
+                        Rectangle {
+                            width: 36
+                            height: 20
+                            radius: Theme.radius
+                            color: Notifications.scheduleEnabled ? Theme.accent : Theme.bg
+                            border.width: Theme.borderWidth
+                            border.color: Notifications.scheduleEnabled ? Theme.accent : Theme.border
+
+                            Rectangle {
+                                width: 10
+                                height: 10
+                                radius: Theme.radius
+                                y: 5
+                                x: Notifications.scheduleEnabled ? 20 : 5
+                                color: Notifications.scheduleEnabled ? Theme.bg : Theme.sub
+
+                                Behavior on x { NumberAnimation { duration: Theme.animMedium; easing.type: Theme.easeOut } }
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: Notifications.toggleSchedule()
+                            }
+                        }
+                    }
+
+                    // Start / End time steppers (15m increments)
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 6
+
+                        Repeater {
+                            model: [
+                                { label: "START", isStart: true, value: Notifications.scheduleStart },
+                                { label: "END", isStart: false, value: Notifications.scheduleEnd }
+                            ]
+
+                            delegate: Rectangle {
+                                required property var modelData
+                                Layout.fillWidth: true
+                                implicitHeight: 28
+                                radius: Theme.radius
+                                color: Theme.bg
+                                border.width: 1
+                                border.color: Theme.border
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 6
+                                    anchors.rightMargin: 6
+                                    spacing: 4
+
+                                    Text {
+                                        text: modelData.label
+                                        color: Theme.sub
+                                        font.family: Theme.codeTagFont
+                                        font.pixelSize: 8
+                                        font.bold: true
+                                    }
+
+                                    Item { Layout.fillWidth: true }
+
+                                    Rectangle {
+                                        implicitWidth: 18
+                                        implicitHeight: 18
+                                        radius: Theme.radius
+                                        color: minusHover.containsMouse ? Theme.accent : Theme.cardAlt
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: "-"
+                                            color: minusHover.containsMouse ? Theme.bg : Theme.text
+                                            font.family: Theme.fontFamily
+                                            font.pixelSize: 11
+                                            font.bold: true
+                                        }
+
+                                        MouseArea {
+                                            id: minusHover
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: Notifications.shiftScheduleTime(modelData.isStart, -15)
+                                        }
+                                    }
+
+                                    Text {
+                                        text: modelData.value
+                                        color: Theme.text
+                                        font.family: Theme.fontFamily
+                                        font.pixelSize: 11
+                                        font.bold: true
+                                    }
+
+                                    Rectangle {
+                                        implicitWidth: 18
+                                        implicitHeight: 18
+                                        radius: Theme.radius
+                                        color: plusHover.containsMouse ? Theme.accent : Theme.cardAlt
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: "+"
+                                            color: plusHover.containsMouse ? Theme.bg : Theme.text
+                                            font.family: Theme.fontFamily
+                                            font.pixelSize: 11
+                                            font.bold: true
+                                        }
+
+                                        MouseArea {
+                                            id: plusHover
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: Notifications.shiftScheduleTime(modelData.isStart, 15)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // ISO weekday selector (1=Mon .. 7=Sun)
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 4
+
+                        Repeater {
+                            model: [
+                                { day: 1, label: "M" },
+                                { day: 2, label: "T" },
+                                { day: 3, label: "W" },
+                                { day: 4, label: "T" },
+                                { day: 5, label: "F" },
+                                { day: 6, label: "S" },
+                                { day: 7, label: "S" }
+                            ]
+
+                            delegate: Rectangle {
+                                required property var modelData
+                                readonly property bool active: Notifications.scheduleDays.indexOf(modelData.day) !== -1
+
+                                Layout.fillWidth: true
+                                implicitHeight: 22
+                                radius: Theme.radius
+                                color: active ? Theme.accent : Theme.bg
+                                border.width: 1
+                                border.color: active ? Theme.accent : Theme.border
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: modelData.label
+                                    color: active ? Theme.bg : Theme.sub
+                                    font.family: Theme.codeTagFont
+                                    font.pixelSize: 9
+                                    font.bold: true
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: Notifications.toggleScheduleDay(modelData.day)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Grouped notification history
+            ScrollList {
+              id: histList
+              visible: Notifications.history.length > 0
+              items: root.groupedHistory
+              keyProp: "key"
+              maxHeight: root.maxListHeight
+              itemSpacing: 8
+
+              delegate: Rectangle {
                 id: groupCard
                 required property var modelData
                 readonly property var latest: modelData.items[0]
