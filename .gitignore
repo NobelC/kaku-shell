@@ -8,3 +8,4 @@ config/niri/.config/niri/privacy-rules.kdl
 *.swp
 *~
 .DS_Store
+config/spicetify/.config/spicetify/Themes/matugen/color.ini
