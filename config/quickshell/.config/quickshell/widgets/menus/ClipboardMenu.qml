@@ -45,15 +45,22 @@ BarDrawer {
 
         function copyItem(item) {
             if (!item) return;
-            // Re-consulta cliphist por id en el momento en vez de reconstruir la
-            // original line to avoid content mismatches
-            // that silently fail.
+            const targetId = String(item.id);
+            const isImg = Boolean(item.isImage);
+            Niri.closeBarMenu();
+
+            // Wait for overlay keyboard focus release so Wayland accepts wl-copy ownership
             Quickshell.execDetached([
                 "bash", "-c",
-                "cliphist list | awk -F'\\t' -v id=\"$1\" '$1==id {print; exit}' | cliphist decode | wl-copy",
-                "bash", item.id
+                "sleep 0.08; line=$(cliphist list | awk -F'\t' -v id=\"$1\" '$1==id {print; exit}'); " +
+                "[ -z \"$line\" ] && exit 1; " +
+                "if [ \"$2\" = \"1\" ]; then " +
+                "  printf '%s\n' \"$line\" | cliphist decode | wl-copy --type image/png; " +
+                "else " +
+                "  printf '%s\n' \"$line\" | cliphist decode | wl-copy; " +
+                "fi",
+                "bash", targetId, isImg ? "1" : "0"
             ]);
-            Niri.closeBarMenu();
         }
 
         function deleteItem(item) {

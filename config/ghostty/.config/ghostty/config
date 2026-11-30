@@ -13,3 +13,9 @@ config-file = ?~/.local/state/matugen/ghostty-theme
 cursor-style = block
 cursor-style-blink = false
 mouse-hide-while-typing = true
+
+# CLIPBOARD
+clipboard-read = allow
+clipboard-write = allow
+keybind = ctrl+shift+c=copy_to_clipboard
+keybind = ctrl+shift+v=paste_from_clipboard

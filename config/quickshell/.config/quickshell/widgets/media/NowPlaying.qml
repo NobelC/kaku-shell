@@ -1,6 +1,8 @@
 import QtQuick
+import QtQuick.Layouts
 import Quickshell.Services.Mpris
 import "../../services"
+import "../common"
 
 Item {
     id: root
@@ -37,24 +39,10 @@ Item {
 
     readonly property bool hasPlayer: player !== null
     readonly property bool isPlaying: hasPlayer && player.isPlaying
-    readonly property bool menuOpen: Niri.activeBarMenu === "media"
-    readonly property bool isActive: hoverArea.containsMouse || menuOpen
+    readonly property bool isActive: hoverArea.containsMouse || Niri.activeBarMenu === "media"
+    readonly property color activeColor: isPlaying ? Theme.accent : Theme.sub
 
-    readonly property string trackLabel: {
-        if (!hasPlayer) return "";
-        const title = (player.trackTitle || "").trim();
-        const artist = (player.trackArtist || "").trim();
-        if (title !== "" && artist !== "") return title + " — " + artist;
-        if (title !== "") return title;
-        return (player.identity || "MEDIA").toUpperCase();
-    }
-
-    readonly property real maxTextWidth: 145
-    readonly property real contentWidth: Math.min(maxTextWidth, Math.ceil(measureText.advanceWidth))
-    readonly property bool needsMarquee: Math.ceil(measureText.advanceWidth) > maxTextWidth
-    readonly property real targetWidth: hasPlayer ? (30 + contentWidth + 10) : 0
-
-    implicitWidth: targetWidth
+    implicitWidth: hasPlayer ? (contentRow.implicitWidth + 16) : 0
     implicitHeight: 24
     visible: implicitWidth > 0.5
     clip: true
@@ -63,117 +51,69 @@ Item {
         NumberAnimation { duration: Theme.animMedium; easing.type: Theme.easeOut }
     }
 
-    TextMetrics {
-        id: measureText
-        font.family: Theme.fontFamily
-        font.pixelSize: 10
-        font.bold: true
-        text: root.trackLabel
-    }
-
-    // Container background and border
+    // Outer 1px frame
     Rectangle {
         anchors.fill: parent
         radius: Theme.radius
-        color: root.isActive ? Theme.accent : Theme.card
-        border.width: Theme.borderWidth
-        border.color: root.isActive ? Theme.accent : (root.isPlaying ? Theme.border : Theme.cardAlt)
+        color: "transparent"
+        border.width: 1
+        border.color: root.activeColor
+        opacity: root.isActive ? 1.0 : 0.65
 
-        Behavior on color { ColorAnimation { duration: Theme.animFast } }
+        Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
         Behavior on border.color { ColorAnimation { duration: Theme.animFast } }
     }
 
-    // Left playback state badge
+    // Inner fill separated by a 3px gap
     Rectangle {
-        id: glyphBadge
-        anchors.left: parent.left
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        anchors.margins: Theme.borderWidth
-        width: 22
+        anchors.fill: parent
+        anchors.margins: 3
         radius: Theme.radius
-        color: root.isActive ? Theme.bg : (root.isPlaying ? Theme.accent : Theme.cardAlt)
+        color: root.isActive ? root.activeColor : Theme.card
+        clip: true
 
         Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
+        BarModuleHalftone {
+            dotColor: root.isActive ? Theme.bg : root.activeColor
+            dotAlpha: root.isActive ? 0.48 : 0.42
+            fadeRatio: 0.85
+        }
+    }
+
+    RowLayout {
+        id: contentRow
+        anchors.centerIn: parent
+        spacing: 5
+
+        // Playback state glyph
         Text {
-            anchors.centerIn: parent
             text: root.isPlaying ? "󰎈" : "󰏤"
-            color: root.isActive ? Theme.accent : (root.isPlaying ? Theme.bg : Theme.sub)
+            color: root.isActive ? Theme.bg : (root.isPlaying ? Theme.accentSoft : Theme.sub)
             font.family: Theme.fontFamily
             font.pixelSize: 12
 
             Behavior on color { ColorAnimation { duration: Theme.animFast } }
         }
-    }
 
-    // Marquee viewport for overflowing track labels
-    Item {
-        id: marqueeViewport
-        anchors.left: glyphBadge.right
-        anchors.leftMargin: 7
-        anchors.verticalCenter: parent.verticalCenter
-        width: root.contentWidth
-        height: parent.height
-        clip: true
-
-        property real scrollX: 0
-
-        onWidthChanged: resetScroll()
-        Connections {
-            target: root
-            function onTrackLabelChanged() { marqueeViewport.resetScroll(); }
-            function onIsPlayingChanged() { if (!root.isPlaying) marqueeViewport.resetScroll(); }
+        // Vertical divider
+        Rectangle {
+            Layout.preferredWidth: 1
+            Layout.preferredHeight: 10
+            color: root.isActive ? Theme.bg : Theme.border
+            opacity: 0.75
         }
 
-        function resetScroll() {
-            marqueeAnim.stop();
-            scrollX = 0;
-            if (root.hasPlayer && root.isPlaying && root.needsMarquee) {
-                marqueeAnim.restart();
-            }
-        }
+        // Compact playback status badge
+        Text {
+            text: root.isPlaying ? "PLAY" : "PAUS"
+            color: root.isActive ? Theme.bg : root.activeColor
+            font.family: Theme.fontFamily
+            font.pixelSize: 9
+            font.bold: true
+            font.letterSpacing: Theme.trackingTight
 
-        SequentialAnimation {
-            id: marqueeAnim
-            running: root.hasPlayer && root.isPlaying && root.needsMarquee
-            loops: Animation.Infinite
-
-            PauseAnimation { duration: 1400 }
-            NumberAnimation {
-                target: marqueeViewport
-                property: "scrollX"
-                from: 0
-                to: -(Math.ceil(measureText.advanceWidth) + 28)
-                duration: Math.max(2500, (Math.ceil(measureText.advanceWidth) + 28) * 28)
-                easing.type: Easing.Linear
-            }
-            PropertyAction { target: marqueeViewport; property: "scrollX"; value: 0 }
-        }
-
-        Row {
-            x: marqueeViewport.scrollX
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 28
-
-            Text {
-                text: root.trackLabel
-                color: root.isActive ? Theme.bg : (root.isPlaying ? Theme.text : Theme.sub)
-                font.family: Theme.fontFamily
-                font.pixelSize: 10
-                font.bold: true
-                font.letterSpacing: Theme.trackingTight
-            }
-
-            Text {
-                visible: root.needsMarquee
-                text: root.trackLabel
-                color: root.isActive ? Theme.bg : (root.isPlaying ? Theme.text : Theme.sub)
-                font.family: Theme.fontFamily
-                font.pixelSize: 10
-                font.bold: true
-                font.letterSpacing: Theme.trackingTight
-            }
+            Behavior on color { ColorAnimation { duration: Theme.animFast } }
         }
     }
 
@@ -188,7 +128,8 @@ Item {
             if ((mouse.button === Qt.RightButton || mouse.button === Qt.MiddleButton) && root.hasPlayer && root.player.canTogglePlaying) {
                 root.player.togglePlaying();
             } else {
-                Niri.toggleBarMenu("media");
+                const centerX = root.mapToItem(null, root.width / 2, 0).x;
+                Niri.toggleBarMenu("media", centerX);
             }
         }
 

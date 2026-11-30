@@ -9,7 +9,7 @@ import "../"
 BarDrawer {
     id: drawer
     menuName: "media"
-    centered: true
+    anchorToIcon: true
     panelWidth: 540
     contentHeight: root.implicitHeight
 

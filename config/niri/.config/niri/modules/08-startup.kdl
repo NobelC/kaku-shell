@@ -23,9 +23,9 @@ spawn-sh-at-startup "\"$HOME/.local/bin/display-manager\" watch"
 spawn-at-startup "opensnitch-ui" "--background"
 
 // Clipboard persistence and history
-spawn-at-startup "wl-clip-persist" "--clipboard" "regular"
-spawn-sh-at-startup "wl-paste --type text --watch cliphist store"
-spawn-sh-at-startup "wl-paste --type image --watch cliphist store"
+spawn-sh-at-startup "sleep 0.5 && wl-clip-persist --clipboard regular --reconnect-tries 0"
+spawn-sh-at-startup "sleep 0.6 && wl-paste --type text --watch cliphist store"
+spawn-sh-at-startup "sleep 0.6 && wl-paste --type image --watch cliphist store"
 
 // Sync microphone mute LED
 spawn-sh-at-startup "\"$HOME/.local/bin/mic-toggle\" --sync"
