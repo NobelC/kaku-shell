@@ -162,7 +162,7 @@ PanelWindow {
 
     Timer {
         id: previewDebounce
-        interval: 120
+        interval: 45
         repeat: false
         onTriggered: pickerWindow.requestPreviewPalette()
     }
@@ -186,7 +186,10 @@ PanelWindow {
             "h=\"$(stat -c '%s-%Y-%n' \"$img\" 2>/dev/null | cksum | awk '{print $1}')\"; " +
             "cfile=\"$cache_dir/${h}-swatches.json\"; " +
             "if [ -s \"$cfile\" ]; then cat \"$cfile\"; exit 0; fi; " +
-            "json=\"$(matugen image \"$img\" --source-color-index 0 --resize-filter triangle --json hex --dry-run 2>/dev/null || true)\"; " +
+            "tmp_s=\"$(mktemp /tmp/wp-swatch-XXXXXX.jpg)\"; " +
+            "if python3 -c \"import sys; from PIL import Image; im=Image.open(sys.argv[1]).convert('RGB'); im.thumbnail((64,36)); im.save(sys.argv[2], quality=80)\" \"$img\" \"$tmp_s\" 2>/dev/null; then src=\"$tmp_s\"; else src=\"$img\"; fi; " +
+            "json=\"$(matugen image \"$src\" -t scheme-vibrant --source-color-index 0 --resize-filter nearest --json hex --dry-run 2>/dev/null || true)\"; " +
+            "rm -f \"$tmp_s\"; " +
             "if [ -n \"$json\" ]; then " +
             "  printf '%s' \"$json\" | jq -c '[" +
             "    (.colors.surface.default // .colors.surface.dark // .colors.dark.surface // empty)," +

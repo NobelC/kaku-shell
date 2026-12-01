@@ -46,9 +46,9 @@ post_hook = 'mkdir -p "$HOME/.config/gtk-3.0" "$HOME/.config/gtk-4.0" && ln -sf 
 [templates.opensnitch]
 input_path = '~/.config/matugen/templates/opensnitch.qss'
 output_path = '~/.config/opensnitch/themes/neo-brutal.qss'
-post_hook = 'if pgrep -x opensnitch-ui >/dev/null 2>&1; then pkill -x opensnitch-ui; setsid -f opensnitch-ui --background >/dev/null 2>&1; fi'
+post_hook = '(if pgrep -x opensnitch-ui >/dev/null 2>&1; then pkill -x opensnitch-ui; setsid -f opensnitch-ui --background >/dev/null 2>&1; fi) >/dev/null 2>&1 &'
 
 [templates.spicetify]
 input_path = '~/.config/matugen/templates/spicetify-colors.ini'
 output_path = '~/.config/spicetify/Themes/matugen/color.ini'
-post_hook = 'if command -v spicetify >/dev/null 2>&1 && [[ -w /opt/spotify/Apps ]]; then spicetify apply -n >/dev/null 2>&1 || true; fi'
+post_hook = '(if command -v spicetify >/dev/null 2>&1 && [[ -w /opt/spotify/Apps ]]; then spicetify apply -n >/dev/null 2>&1 || true; fi) >/dev/null 2>&1 &'

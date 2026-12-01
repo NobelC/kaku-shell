@@ -11,13 +11,21 @@ mkdir -p "$STATE_DIR" "$CACHE_DIR"
 # Update active wallpaper symlink immediately
 ln -sfn "$IMG" "$STATE_DIR/current-wallpaper"
 
-# Compute fast metadata hash for hex and overview caches
+# Compute fast metadata hash for hex, fast-webp, and overview caches
 hash="$(stat -c '%s-%Y-%n' "$IMG" | cksum | awk '{print $1}')"
 cached_hex="$CACHE_DIR/${hash}.hex"
 cached_overview="$CACHE_DIR/${hash}-overview.jpg"
+cached_fast="$CACHE_DIR/${hash}-fast.jpg"
 
-# Apply wallpaper and palette in parallel
-# Pick a random directional wipe/slide transition (cardinal, tilted, and bidirectional)
+# Use cached JPEG proxy for WebP files so awww avoids ~1.7s WebP decode overhead
+ext="${IMG##*.}"
+ext_lower="${ext,,}"
+wall_src="$IMG"
+if [[ "$ext_lower" == "webp" && -s "$cached_fast" ]]; then
+  wall_src="$cached_fast"
+fi
+
+# Random directional wipe/slide transition
 TRANS_TYPES=("wipe" "wipe" "wipe" "wave" "outer")
 TRANS_ANGLES=(0 30 45 60 90 120 135 150 180 210 225 240 270 300 315 330)
 TRANS_POSITIONS=("top-left" "top" "top-right" "left" "center" "right" "bottom-left" "bottom" "bottom-right")
@@ -26,39 +34,83 @@ R_TYPE="${TRANS_TYPES[$((RANDOM % ${#TRANS_TYPES[@]}))]}"
 R_ANGLE="${TRANS_ANGLES[$((RANDOM % ${#TRANS_ANGLES[@]}))]}"
 R_POS="${TRANS_POSITIONS[$((RANDOM % ${#TRANS_POSITIONS[@]}))]}"
 
-awww img "$IMG" \
+awww img "$wall_src" \
   --transition-type "$R_TYPE" \
   --transition-angle "$R_ANGLE" \
   --transition-pos "$R_POS" \
   --transition-step 90 \
   --transition-fps 60 \
-  --transition-duration 0.35
+  --transition-duration 0.35 >/dev/null 2>&1 &
 PID_AWWW=$!
 
+# Resolve cached hex or extract from a fast PIL 96x54 downscale
 hex=""
 [[ -f "$cached_hex" ]] && hex="$(tr -d '[:space:]' < "$cached_hex")"
 
+if [[ ! "$hex" =~ ^#[0-9a-fA-F]{6}$ ]]; then
+  tmp_sample="$(mktemp /tmp/wp-sample-XXXXXX.jpg)"
+  if python3 - "$IMG" "$tmp_sample" <<'PYPIL' 2>/dev/null
+import sys
+from PIL import Image
+im = Image.open(sys.argv[1]).convert("RGB")
+im.thumbnail((96, 54), Image.Resampling.BILINEAR)
+im.save(sys.argv[2], format="JPEG", quality=85)
+PYPIL
+  then
+    sample_target="$tmp_sample"
+  else
+    sample_target="$IMG"
+  fi
+
+  json="$(matugen image "$sample_target" -t scheme-vibrant --source-color-index 0 --resize-filter nearest --json hex --dry-run 2>/dev/null || true)"
+  rm -f "$tmp_sample"
+
+  hex="$(printf '%s' "$json" | jq -r '[.colors.source_color | .. | strings | select(test("^#[0-9a-fA-F]{6}$"))] | first // empty' 2>/dev/null || true)"
+  if [[ "$hex" =~ ^#[0-9a-fA-F]{6}$ ]]; then
+    printf '%s\n' "$hex" >| "$cached_hex"
+  fi
+fi
+
+# Apply theme templates immediately (fast ~40ms now that heavy hooks are async)
 if [[ "$hex" =~ ^#[0-9a-fA-F]{6}$ ]]; then
-  matugen color hex "$hex" >/dev/null 2>&1 &
+  matugen color hex "$hex" -t scheme-vibrant >/dev/null 2>&1 &
   PID_MATUGEN=$!
 else
-  (
-    json="$(matugen image "$IMG" -t scheme-vibrant --source-color-index 0 --resize-filter triangle --json hex 2>/dev/null || true)"
-    extracted="$(printf '%s' "$json" | jq -r '[.colors.source_color | .. | strings | select(test("^#[0-9a-fA-F]{6}$"))] | first // empty' 2>/dev/null || true)"
-    if [[ "$extracted" =~ ^#[0-9a-fA-F]{6}$ ]]; then
-      printf '%s\n' "$extracted" >| "$cached_hex"
-    fi
-  ) &
+  matugen image "$IMG" -t scheme-vibrant --source-color-index 0 --resize-filter nearest >/dev/null 2>&1 &
   PID_MATUGEN=$!
 fi
 
-# Generate blurred overview wallpaper and prune orphaned cache files in background
+# Background: generate overview blur, WebP fast proxy, and prune orphaned caches
 nohup bash -c '
-  img="$1"; cur_hash="$2"; cached_ov="$3"; cache_dir="$4"; state_dir="$5"
+  img="$1"; cur_hash="$2"; cached_ov="$3"; cached_fast="$4"; is_webp="$5"; cache_dir="$6"; state_dir="$7"
 
-  if [[ ! -f "$cached_ov" ]]; then
-    magick "$img" -resize 960x540^ -gravity center -extent 960x540 -blur 0x10 -quality 85 "$cached_ov" 2>/dev/null || true
+  if [[ ! -f "$cached_ov" || ( "$is_webp" == "1" && ! -f "$cached_fast" ) ]]; then
+    python3 - "$img" "$cached_ov" "$cached_fast" "$is_webp" <<'''PYBG''' 2>/dev/null || true
+import sys
+from PIL import Image, ImageFilter
+
+src, ov_out, fast_out, is_w = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+im = Image.open(src).convert("RGB")
+
+if is_w == "1":
+    im.save(fast_out, format="JPEG", quality=92, optimize=True)
+
+w, h = im.size
+target_ratio = 960 / 540
+if w / max(1, h) > target_ratio:
+    new_w = int(h * target_ratio)
+    left = (w - new_w) // 2
+    cropped = im.crop((left, 0, left + new_w, h))
+else:
+    new_h = int(w / target_ratio)
+    top = (h - new_h) // 2
+    cropped = im.crop((0, top, w, top + new_h))
+
+ov = cropped.resize((960, 540), Image.Resampling.BILINEAR).filter(ImageFilter.GaussianBlur(radius=8))
+ov.save(ov_out, format="JPEG", quality=82)
+PYBG
   fi
+
   if [[ -f "$cached_ov" ]]; then
     cp -f "$cached_ov" "$state_dir/overview-wallpaper.jpg"
     pkill -x swaybg 2>/dev/null || true
@@ -79,12 +131,13 @@ nohup bash -c '
     for cf in "$cache_dir"/*; do
       base="${cf##*/}"
       ch="${base%%[-.]*}"
-      if [[ ( "$base" == *.hex || "$base" == *-overview.jpg ) && -n "${valid_hashes[$ch]:-}" ]]; then
+      if [[ ( "$base" == *.hex || "$base" == *-overview.jpg || "$base" == *-swatches.json || "$base" == *-fast.jpg ) && -n "${valid_hashes[$ch]:-}" ]]; then
         continue
       fi
       rm -f "$cf"
     done
   fi
-' _ "$IMG" "$hash" "$cached_overview" "$CACHE_DIR" "$STATE_DIR" </dev/null >/dev/null 2>&1 &
+' _ "$IMG" "$hash" "$cached_overview" "$cached_fast" "$([[ "$ext_lower" == "webp" ]] && echo 1 || echo 0)" "$CACHE_DIR" "$STATE_DIR" </dev/null >/dev/null 2>&1 &
 
-wait "$PID_AWWW" "$PID_MATUGEN"
+wait "$PID_AWWW" 2>/dev/null || true
+wait "$PID_MATUGEN" 2>/dev/null || true
