@@ -17,7 +17,22 @@ cached_hex="$CACHE_DIR/${hash}.hex"
 cached_overview="$CACHE_DIR/${hash}-overview.jpg"
 
 # Apply wallpaper and palette in parallel
-awww img "$IMG" --transition-type simple --transition-fps 60 --transition-duration 0.25 >/dev/null 2>&1 &
+# Pick a random directional wipe/slide transition (cardinal, tilted, and bidirectional)
+TRANS_TYPES=("wipe" "wipe" "wipe" "wave" "outer")
+TRANS_ANGLES=(0 30 45 60 90 120 135 150 180 210 225 240 270 300 315 330)
+TRANS_POSITIONS=("top-left" "top" "top-right" "left" "center" "right" "bottom-left" "bottom" "bottom-right")
+
+R_TYPE="${TRANS_TYPES[$((RANDOM % ${#TRANS_TYPES[@]}))]}"
+R_ANGLE="${TRANS_ANGLES[$((RANDOM % ${#TRANS_ANGLES[@]}))]}"
+R_POS="${TRANS_POSITIONS[$((RANDOM % ${#TRANS_POSITIONS[@]}))]}"
+
+awww img "$IMG" \
+  --transition-type "$R_TYPE" \
+  --transition-angle "$R_ANGLE" \
+  --transition-pos "$R_POS" \
+  --transition-step 90 \
+  --transition-fps 60 \
+  --transition-duration 0.35
 PID_AWWW=$!
 
 hex=""
