@@ -39,6 +39,16 @@ Singleton {
     property real activeBarDrawerX: 0
     property real activeBarDrawerWidth: 0
     property real activeBarAnchorX: -1
+    property var barAnchors: ({})
+
+    function registerBarAnchor(name, centerX) {
+        const next = Object.assign({}, root.barAnchors);
+        next[name] = centerX;
+        root.barAnchors = next;
+        if (root.activeBarMenu === name && centerX >= 0) {
+            root.activeBarAnchorX = centerX;
+        }
+    }
 
     function toggleBarMenu(name, anchorX) {
         if (root.activeBarMenu === name) {
@@ -48,7 +58,10 @@ Singleton {
             root.activeBarAnchorX = -1;
             notifyLauncherState(false);
         } else {
-            root.activeBarAnchorX = (anchorX !== undefined && anchorX >= 0) ? anchorX : -1;
+            const resolvedX = (anchorX !== undefined && anchorX >= 0)
+                ? anchorX
+                : (root.barAnchors[name] !== undefined ? root.barAnchors[name] : -1);
+            root.activeBarAnchorX = resolvedX;
             root.activeBarMenu = name;
             notifyLauncherState(true);
         }

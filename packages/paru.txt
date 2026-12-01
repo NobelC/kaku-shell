@@ -3,7 +3,6 @@ appimg-bin
 libtiff5
 localsend-bin
 matugen-bin
-neo-login-git
 onlyoffice-bin
 paru-bin
 paru-bin-debug

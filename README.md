@@ -31,7 +31,7 @@ The project separates user configuration, automation, system-level components, a
 │                  # Zsh, Neovim, Yazi, mpv, btop, GTK, user systemd, etc.
 ├── scripts/       # Executable utilities: installer, linker, wallpapers,
 │                  # power, screen capture, Spicetify, AppImages...
-├── system/        # System-level pieces: pacman hooks, greetd/neo-login,
+├── system/        # System-level pieces: pacman hooks, Ly, Limine,
 │                  # GRUB and Plymouth themes, udev rules, net-trust.
 ├── packages/      # Explicit lists for pacman, AUR, and installed AppImages.
 └── .gitignore
@@ -39,7 +39,7 @@ The project separates user configuration, automation, system-level components, a
 
 - **`config/`** holds the packages organized for **GNU Stow**, mirroring the target directory structure (`~/.config/...`), so every file edited in the repository is reflected on the system instantly through the symlink.
 - **`scripts/`** brings together the executable utilities and environment management tools: the system installer, the package/script linker, wallpaper selection, power/multi-monitor management, and Spicetify and AppImage support.
-- **`system/`** houses the system-level pieces: pacman hooks, the session manager (`greetd` + `neo-login`), the boot themes (GRUB and Plymouth), and auxiliary modules such as the microphone LED or `net-trust`.
+- **`system/`** houses the system-level pieces: pacman hooks, independent installers for `ly` and `limine`, and auxiliary modules such as the microphone LED or `net-trust`.
 - **`packages/`** stores the explicit lists of official-repository and AUR packages, plus the installed-AppImages registry, to back up and replicate the machine's state.
 
 GNU Stow symlinks each package from `config/` into the user's home directory and its subpaths, avoiding duplicate files and letting you edit the configuration directly inside the repository while the changes are reflected on the system instantly.
@@ -53,7 +53,6 @@ Bringing up the full environment on Arch Linux requires an up-to-date base syste
 - **Compositor and shell:** [Niri](https://github.com/YaLTeR/niri) as the *scrollable-tiling* Wayland compositor and [Quickshell](https://github.com/outfoxxed/quickshell) for the bar, panels, launcher, lock screen, and notifications.
 - **Dynamic color and linking:** [Matugen](https://github.com/InioX/matugen) to extract and propagate palettes from the wallpaper, and **GNU Stow** to manage the symlinks.
 - **Package and AUR management:** `pacman` for official repositories and `paru` for AUR packages (the installer builds it if it isn't already present).
-- **Graphical session:** `greetd` + `cage` running `neo-login` (AUR) as the *greeter*.
 - **Typography and cursor:** `JetBrainsMono Nerd Font` and `Noto Sans CJK JP` (both in `pacman.txt`) for the technical, bilingual typography, the `Anton` display font, and the `Hackneyed-Dark` cursor theme (AUR).
 - **Daily-driver tools:** Ghostty, Zsh, Neovim (NvChad), Yazi, btop, and mpv, plus system utilities such as `systemd` (user services), PipeWire/WirePlumber, `udiskie`, and filesystem or boot tooling depending on your setup (BTRFS, EFI, GRUB, Plymouth).
 
@@ -72,10 +71,10 @@ All official and AUR dependencies are listed explicitly in [`packages/pacman.txt
    cd ~/Projects/neo-brutalism-desktop
    ```
 
-2. Run the system installer (requires `sudo`): it installs the packages from `pacman.txt`/`paru.txt`, the GRUB and Plymouth themes, the system modules, the pacman hooks, `greetd` + `neo-login`, and enables the base services.
+2. Run the system installer (requires `sudo`): it installs the packages from `pacman.txt`/`paru.txt`,  the system modules, the pacman hooks, and enables the base services.
 
    ```bash
-   sudo bash ~/Projects/neo-brutalism-desktop/scripts/install-system
+   sudo bash ~/Projects/neo-brutalism-desktop/install.sh
    ```
 
 3. Link your user configuration with GNU Stow and register the scripts in your `PATH`:
@@ -84,7 +83,6 @@ All official and AUR dependencies are listed explicitly in [`packages/pacman.txt
    bash ~/Projects/neo-brutalism-desktop/scripts/auto-stow
    ```
 
-4. Log out or reboot so `greetd`/`neo-login` take over the graphical session.
 
 ---
 
@@ -164,4 +162,3 @@ If you clone the repository on another machine, simply create your own equivalen
 
 ## Credits
 
-Session Manager (greetd): https://github.com/Darsh-A/neologin-greetd

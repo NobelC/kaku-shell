@@ -22,7 +22,7 @@ mkdir -p "$PACKAGES_DIR"
 TMP_PAC="$(mktemp)"
 {
   echo "# Explicit official repository packages (auto-generated)"
-  pacman -Qqen | sort -u
+  pacman -Qqen | grep -vxE "^(grub|grub-btrfs|limine|ly|plymouth|greetd|cage)$" | sort -u
 } > "$TMP_PAC"
 
 # 2. Explicit AUR and foreign packages (excluding dependencies)

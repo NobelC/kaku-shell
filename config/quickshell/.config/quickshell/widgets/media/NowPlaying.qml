@@ -51,6 +51,19 @@ Item {
         NumberAnimation { duration: Theme.animMedium; easing.type: Theme.easeOut }
     }
 
+    function syncAnchor() {
+        if (root.visible && root.width > 0) {
+            Niri.registerBarAnchor("media", root.mapToItem(null, root.width / 2, 0).x);
+        } else {
+            Niri.registerBarAnchor("media", -1);
+        }
+    }
+
+    onVisibleChanged: syncAnchor()
+    onWidthChanged: syncAnchor()
+    onXChanged: syncAnchor()
+    Component.onCompleted: syncAnchor()
+
     // Outer 1px frame
     Rectangle {
         anchors.fill: parent
