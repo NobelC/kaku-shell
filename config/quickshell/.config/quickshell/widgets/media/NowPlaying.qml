@@ -42,7 +42,23 @@ Item {
     readonly property bool isActive: hoverArea.containsMouse || Niri.activeBarMenu === "media"
     readonly property color activeColor: isPlaying ? Theme.accent : Theme.sub
 
-    implicitWidth: hasPlayer ? (contentRow.implicitWidth + 16) : 0
+    readonly property string trackLabel: {
+        if (!hasPlayer) return "";
+        const title = (player.trackTitle || "").trim();
+        const artist = (player.trackArtist || "").trim();
+        if (title !== "" && artist !== "") return (title + " — " + artist).toUpperCase();
+        if (title !== "") return title.toUpperCase();
+        return (player.identity || "MEDIA").toUpperCase();
+    }
+
+  
+    readonly property real viewportWidth: 60
+    readonly property real rawTextWidth: Math.ceil(measureText.advanceWidth)
+    readonly property bool needsMarquee: rawTextWidth > viewportWidth
+    readonly property real loopGap: 14
+
+  
+    implicitWidth: hasPlayer ? 90 : 0
     implicitHeight: 24
     visible: implicitWidth > 0.5
     clip: true
@@ -63,6 +79,15 @@ Item {
     onWidthChanged: syncAnchor()
     onXChanged: syncAnchor()
     Component.onCompleted: syncAnchor()
+
+    TextMetrics {
+        id: measureText
+        font.family: Theme.fontFamily
+        font.pixelSize: 10
+        font.weight: Font.Black
+        font.letterSpacing: 0.2
+        text: root.trackLabel
+    }
 
     // Outer 1px frame
     Rectangle {
@@ -117,16 +142,74 @@ Item {
             opacity: 0.75
         }
 
-        // Compact playback status badge
-        Text {
-            text: root.isPlaying ? "PLAY" : "PAUS"
-            color: root.isActive ? Theme.bg : root.activeColor
-            font.family: Theme.fontFamily
-            font.pixelSize: 9
-            font.bold: true
-            font.letterSpacing: Theme.trackingTight
+        // Compact high-density marquee viewport
+        Item {
+            id: marqueeViewport
+            Layout.preferredWidth: root.viewportWidth
+            Layout.preferredHeight: 16
+            clip: true
 
-            Behavior on color { ColorAnimation { duration: Theme.animFast } }
+            property real scrollX: 0
+
+            function resetScroll() {
+                marqueeAnim.stop();
+                scrollX = 0;
+                if (root.hasPlayer && root.isPlaying && root.needsMarquee) {
+                    marqueeAnim.restart();
+                }
+            }
+
+            Connections {
+                target: root
+                function onTrackLabelChanged() { marqueeViewport.resetScroll(); }
+                function onIsPlayingChanged() { marqueeViewport.resetScroll(); }
+            }
+
+            SequentialAnimation {
+                id: marqueeAnim
+                running: root.hasPlayer && root.isPlaying && root.needsMarquee
+                loops: Animation.Infinite
+
+                PauseAnimation { duration: 700 }
+                NumberAnimation {
+                    target: marqueeViewport
+                    property: "scrollX"
+                    from: 0
+                    to: -(root.rawTextWidth + root.loopGap)
+                    duration: Math.max(1800, (root.rawTextWidth + root.loopGap) * 24)
+                    easing.type: Easing.Linear
+                }
+                PropertyAction { target: marqueeViewport; property: "scrollX"; value: 0 }
+            }
+
+            Row {
+                x: marqueeViewport.scrollX
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: root.loopGap
+
+                Text {
+                    text: root.trackLabel
+                    color: root.isActive ? Theme.bg : root.activeColor
+                    font.family: Theme.fontFamily
+                    font.pixelSize: 10
+                    font.weight: Font.Black
+                    font.letterSpacing: 0.2
+
+                    Behavior on color { ColorAnimation { duration: Theme.animFast } }
+                }
+
+                Text {
+                    visible: root.needsMarquee
+                    text: root.trackLabel
+                    color: root.isActive ? Theme.bg : root.activeColor
+                    font.family: Theme.fontFamily
+                    font.pixelSize: 10
+                    font.weight: Font.Black
+                    font.letterSpacing: 0.2
+
+                    Behavior on color { ColorAnimation { duration: Theme.animFast } }
+                }
+            }
         }
     }
 
