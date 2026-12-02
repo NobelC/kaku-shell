@@ -75,20 +75,20 @@ PanelWindow {
         Item {
             id: drawerContainer
             readonly property bool useAnchor: drawerWindow.anchorToIcon && Niri.activeBarAnchorX >= 0
+            readonly property real sidePad: Theme.borderWidth + drawerWindow.shadowSize + 4
             readonly property bool useCenter: drawerWindow.centered || (drawerWindow.anchorToIcon && Niri.activeBarAnchorX < 0)
             readonly property real screenW: drawerWindow.width > 0
                 ? drawerWindow.width
                 : (drawerWindow.screen ? drawerWindow.screen.width : 1920)
-            readonly property real anchoredLeft: Math.max(
-                8,
-                Math.min(screenW - drawerWindow.effectiveWidth - 8, Niri.activeBarAnchorX - (drawerWindow.effectiveWidth / 2))
+            readonly property real anchoredLeft: Math.max(sidePad,
+                Math.min(screenW - drawerWindow.effectiveWidth - sidePad, Niri.activeBarAnchorX - (drawerWindow.effectiveWidth / 2))
             )
 
             anchors.top: parent.top
             anchors.left: useAnchor ? parent.left : undefined
             anchors.leftMargin: useAnchor ? anchoredLeft : 0
             anchors.right: (!useCenter && !useAnchor) ? parent.right : undefined
-            anchors.rightMargin: (!useCenter && !useAnchor) ? Math.max(8, drawerWindow.rightOffset) : 0
+            anchors.rightMargin: (!useCenter && !useAnchor) ? Math.max(sidePad, drawerWindow.rightOffset) : 0
             anchors.horizontalCenter: useCenter ? parent.horizontalCenter : undefined            //We avoid recalculation every time a new element appears in the expandable panels
             property bool _animatingOpenClose: false
 
@@ -159,6 +159,7 @@ PanelWindow {
                     anchors.bottom: parent.bottom
                     width: Theme.borderWidth
                     color: Theme.text
+                    Behavior on color { ColorAnimation { duration: Theme.animMedium } }
                 }
 
                 Rectangle {
@@ -167,6 +168,7 @@ PanelWindow {
                     anchors.bottom: parent.bottom
                     width: Theme.borderWidth
                     color: Theme.text
+                    Behavior on color { ColorAnimation { duration: Theme.animMedium } }
                 }
 
                 Rectangle {
@@ -175,6 +177,7 @@ PanelWindow {
                     anchors.bottom: parent.bottom
                     height: Theme.borderWidth
                     color: Theme.text
+                    Behavior on color { ColorAnimation { duration: Theme.animMedium } }
                 }
             }
 

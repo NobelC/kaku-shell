@@ -15,3 +15,4 @@ singleton Displays 1.0 Displays.qml
 singleton NetTrust 1.0 NetTrust.qml
 singleton Weather 1.0 Weather.qml
 singleton Capture 1.0 Capture.qml
+singleton SpawnFX 1.0 SpawnFX.qml

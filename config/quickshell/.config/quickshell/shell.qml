@@ -5,6 +5,7 @@ import "services"
 import "widgets"
 import "widgets/ribbon"
 import "widgets/osd"
+import "widgets/fx"
 import "widgets/launcher"
 import "widgets/lock"
 import "widgets/wallpaper"
@@ -50,7 +51,7 @@ ShellRoot {
         return Niri.activeBarMenu === name || root.keptMenu === name;
     }
 
-    // Per-screen top bars
+    // Per-screen top bars and perimeter screen frames
     Variants {
         model: Quickshell.screens
 
@@ -65,6 +66,7 @@ ShellRoot {
     Osd {}
     NotificationPopups {}
     CaptureFlash {}
+    BasketWeaveOverlay {}
 
     // On-demand bar drawers
     LazyLoader { active: root.menuActive("dashboard");     DashboardMenu {} }
@@ -105,5 +107,15 @@ ShellRoot {
     IpcHandler {
         target: "clipboard"
         function toggle(): void { Niri.toggleBarMenu("clipboard"); }
+    }
+
+    // Topmost perimeter frame rendered above all overlays
+    Variants {
+        model: Quickshell.screens
+
+        delegate: ScreenFrame {
+            required property var modelData
+            screen: modelData
+        }
     }
 }

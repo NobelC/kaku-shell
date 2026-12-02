@@ -25,22 +25,26 @@ if [[ "$ext_lower" == "webp" && -s "$cached_fast" ]]; then
   wall_src="$cached_fast"
 fi
 
-# Random directional wipe/slide transition
-TRANS_TYPES=("wipe" "wipe" "wipe" "wave" "outer")
-TRANS_ANGLES=(0 30 45 60 90 120 135 150 180 210 225 240 270 300 315 330)
-TRANS_POSITIONS=("top-left" "top" "top-right" "left" "center" "right" "bottom-left" "bottom" "bottom-right")
+# Hard straight-edge wipe across cardinal and diagonal axes (no blur/fade)
+TRANS_ANGLES=(0 45 90 135 180 225 270 315)
+last_angle_file="$STATE_DIR/last-wipe-angle"
+last_angle=""
+[[ -f "$last_angle_file" ]] && last_angle="$(tr -d '[:space:]' < "$last_angle_file")"
 
-R_TYPE="${TRANS_TYPES[$((RANDOM % ${#TRANS_TYPES[@]}))]}"
 R_ANGLE="${TRANS_ANGLES[$((RANDOM % ${#TRANS_ANGLES[@]}))]}"
-R_POS="${TRANS_POSITIONS[$((RANDOM % ${#TRANS_POSITIONS[@]}))]}"
+if [[ "$R_ANGLE" == "$last_angle" ]]; then
+  R_ANGLE="${TRANS_ANGLES[$(((RANDOM % (${#TRANS_ANGLES[@]} - 1) + 1) % ${#TRANS_ANGLES[@]}))]}"
+fi
+printf '%s\n' "$R_ANGLE" >| "$last_angle_file"
 
+# Hard straight-edge wipe across cardinal and diagonal axes
 awww img "$wall_src" \
-  --transition-type "$R_TYPE" \
+  --transition-type wipe \
   --transition-angle "$R_ANGLE" \
-  --transition-pos "$R_POS" \
-  --transition-step 90 \
+  --transition-bezier 0,0,1,1 \
+  --transition-step 255 \
   --transition-fps 60 \
-  --transition-duration 0.35 >/dev/null 2>&1 &
+  --transition-duration 0.42 >/dev/null 2>&1 &
 PID_AWWW=$!
 
 # Resolve cached hex or extract from a fast PIL 96x54 downscale

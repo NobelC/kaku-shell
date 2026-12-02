@@ -171,10 +171,13 @@ PanelWindow {
     readonly property real targetCenterY: (launcherWindow.height > 0 ? launcherWindow.height : 768) / 2
 
     readonly property int visibleRowCount: topApps.length
+    readonly property int reservedRowCount: 5
     readonly property real calcBlockHeight: showCalc ? 58 : 0
     readonly property real rootBannerHeight: effectiveRootMode ? 36 : 0
-    readonly property real appsBlockHeight: visibleRowCount > 0
-        ? (visibleRowCount * 48) + ((visibleRowCount - 1) * 6) + 12
+    // Reserve 5 rows when app list is visible to prevent abrupt resizing
+    // Row height 54px accommodates outer 1px frame + 3px gap around 48px inner tile
+    readonly property real appsBlockHeight: (visibleRowCount > 0 || (!showCalc && !effectiveRootMode))
+        ? (reservedRowCount * 54) + ((reservedRowCount - 1) * 6) + 12
         : 0
     // Header (32) + padding (28) + search (42) + borders (4) + bloques activos
     readonly property real targetPanelHeight: 106 + appsBlockHeight + calcBlockHeight + rootBannerHeight
@@ -222,6 +225,8 @@ PanelWindow {
             }
         }
 
+        // Trigger dim and basket weave when square finishes rising
+        ScriptAction { script: { SpawnFX.trigger(); shockwaveAnim.restart(); } }
         // Fase 2: se expande en el centro y muestra el launcher
         ParallelAnimation {
             NumberAnimation {
@@ -331,6 +336,35 @@ PanelWindow {
         ]);
     }
 
+    // Relaxed fuzzy score allowing partial character overlap for fallback rows
+    function relaxedFuzzyScore(text, query) {
+        if (!text || !query) return 0;
+        const t = text.toLowerCase();
+        const q = query.toLowerCase();
+
+        let qi = 0;
+        let matched = 0;
+        let streak = 0;
+        let lastIdx = -2;
+
+        for (let ti = 0; ti < t.length && qi < q.length; ti++) {
+            if (t[ti] === q[qi]) {
+                matched += 1;
+                streak = (ti === lastIdx + 1) ? (streak + 1) : 0;
+                lastIdx = ti;
+                qi += 1;
+            }
+        }
+
+        // Also count unordered character hits when sequential overlap is sparse
+        let charHits = 0;
+        for (let i = 0; i < q.length; i++) {
+            if (t.indexOf(q[i]) !== -1) charHits += 1;
+        }
+
+        return (matched * 40) + (streak * 25) + (charHits * 8) - Math.min(30, t.length);
+    }
+
     readonly property var topApps: {
         const all = Array.from(DesktopEntries.applications.values);
         const query = launcherWindow.cleanQuery.toLowerCase();
@@ -338,6 +372,7 @@ PanelWindow {
 
         const seenNames = {};
         const scored = [];
+        const candidates = [];
 
         for (let i = 0; i < all.length; i++) {
             const app = all[i];
@@ -346,6 +381,11 @@ PanelWindow {
             const name = (app.name || "").trim();
             const nameLower = name.toLowerCase();
             if (nameLower !== "" && seenNames[nameLower]) continue;
+            if (nameLower !== "") seenNames[nameLower] = true;
+
+            const key = app.id || app.name || "";
+            const use = counts[key] || 0;
+            candidates.push({ app: app, name: name, nameLower: nameLower, use: use });
 
             let score = 0;
             if (query !== "") {
@@ -364,9 +404,6 @@ PanelWindow {
                 score = best;
             }
 
-            if (nameLower !== "") seenNames[nameLower] = true;
-            const key = app.id || app.name || "";
-            const use = counts[key] || 0;
             scored.push({ app: app, score: score, use: use, nameLower: nameLower });
         }
 
@@ -381,7 +418,44 @@ PanelWindow {
             return a.nameLower.localeCompare(b.nameLower);
         });
 
-        return scored.slice(0, 5).map(item => item.app);
+        const out = [];
+        const picked = {};
+        const limit = Math.min(5, scored.length);
+        for (let i = 0; i < limit; i++) {
+            const item = scored[i];
+            out.push(item.app);
+            picked[item.nameLower] = true;
+        }
+
+        // Fill remaining slots up to 5 with relaxed fuzzy matches and usage frequency
+        if (out.length < 5 && candidates.length > out.length) {
+            const fallback = [];
+            for (let i = 0; i < candidates.length; i++) {
+                const c = candidates[i];
+                if (picked[c.nameLower]) continue;
+                const rScore = query !== ""
+                    ? Math.max(
+                        launcherWindow.relaxedFuzzyScore(c.name, query),
+                        Math.floor(launcherWindow.relaxedFuzzyScore(c.app.genericName || "", query) * 0.75),
+                        Math.floor(launcherWindow.relaxedFuzzyScore(c.app.comment || "", query) * 0.55)
+                    )
+                    : 0;
+                fallback.push({ app: c.app, rScore: rScore, use: c.use, nameLower: c.nameLower });
+            }
+
+            fallback.sort((a, b) => {
+                const totalA = a.rScore + Math.min(a.use * 30, 300);
+                const totalB = b.rScore + Math.min(b.use * 30, 300);
+                if (totalA !== totalB) return totalB - totalA;
+                return a.nameLower.localeCompare(b.nameLower);
+            });
+
+            for (let i = 0; i < fallback.length && out.length < 5; i++) {
+                out.push(fallback[i].app);
+            }
+        }
+
+        return out;
     }
 
     onTopAppsChanged: {
@@ -399,6 +473,9 @@ PanelWindow {
     function openLauncher() {
         if (launcherWindow.isOpen) return;
         closeAnim.stop();
+        shockwaveAnim.stop();
+        shockwaveFrame.opacity = 0.0;
+        shockwaveFrame.scale = 1.0;
         launcherWindow.searchText = "";
         launcherWindow.selectedIndex = 0;
         launcherWindow.rootArmed = false;
@@ -416,6 +493,9 @@ PanelWindow {
     function closeLauncher() {
         if (!launcherWindow.isOpen) return;
         openAnim.stop();
+        shockwaveAnim.stop();
+        shockwaveFrame.opacity = 0.0;
+        SpawnFX.release();
         launcherWindow.rootArmed = false;
         launcherWindow.isClosing = true;
         launcherWindow.isOpen = false;
@@ -432,6 +512,24 @@ PanelWindow {
         return (execStr || "").replace(/%[fFuUdDnNickvm]/g, "").trim();
     }
 
+    function isSingleInstanceApp(app) {
+        if (!app) return false;
+        const token = (
+            String(app.id || "") + " " +
+            String(app.startupClass || "") + " " +
+            String(app.name || "")
+        ).toLowerCase();
+        const singleApps = [
+            "spotify", "discord", "vesktop", "steam",
+            "telegram", "obsidian", "simpmusic", "slack",
+            "whatsapp", "bitwarden", "1password"
+        ];
+        for (let i = 0; i < singleApps.length; i++) {
+            if (token.indexOf(singleApps[i]) !== -1) return true;
+        }
+        return false;
+    }
+
     function launchSelected(asRoot) {
         if (showCalc && topApps.length === 0) {
             copyCalcResult();
@@ -442,8 +540,16 @@ PanelWindow {
         if (!app) return;
 
         const runRoot = Boolean(asRoot || effectiveRootMode);
+        const existing = !runRoot ? findRunningToplevel(app) : null;
+
         recordAppUsage(app.id || app.name);
         launcherWindow.closeLauncher();
+
+        // Jump directly to existing window for single-instance apps
+        if (existing && isSingleInstanceApp(app)) {
+            existing.activate();
+            return;
+        }
 
         if (runRoot) {
             const cmd = stripFieldCodes(app.execString);
@@ -511,6 +617,44 @@ PanelWindow {
             opacity: launcherWindow.trailStrength * Math.max(0.08, 0.58 - (index * 0.085))
             visible: launcherWindow.trailStrength > 0.01 && trailP > 0.01 && trailP < 0.995
             antialiasing: true
+        }
+    }
+
+    // Perimeter shockwave frame on Phase 2 expansion
+    Rectangle {
+        id: shockwaveFrame
+        width: launcherWindow.panelWidth
+        height: launcherWindow.panelHeight
+        x: (launcherWindow.width - width) / 2
+        y: launcherWindow.targetCenterY - (height / 2)
+        radius: Theme.radius
+        color: "transparent"
+        border.width: Theme.borderWidth
+        border.color: Theme.accent
+        scale: 1.0
+        opacity: 0.0
+        visible: opacity > 0.01
+        antialiasing: false
+
+        ParallelAnimation {
+            id: shockwaveAnim
+            // Longer outward pulse with slower fade so the frame stays readable
+            NumberAnimation {
+                target: shockwaveFrame
+                property: "scale"
+                from: 1.0
+                to: 1.32
+                duration: 340
+                easing.type: Easing.OutQuart
+            }
+            NumberAnimation {
+                target: shockwaveFrame
+                property: "opacity"
+                from: 1.0
+                to: 0.0
+                duration: 340
+                easing.type: Easing.OutQuad
+            }
         }
     }
 
@@ -710,7 +854,7 @@ PanelWindow {
                             Repeater {
                                 model: launcherWindow.topApps
 
-                                delegate: Rectangle {
+                                delegate: Item {
                                     id: appDelegate
                                     required property var modelData
                                     required property int index
@@ -719,6 +863,9 @@ PanelWindow {
                                     readonly property var runningToplevel: launcherWindow.isOpen
                                         ? launcherWindow.findRunningToplevel(appDelegate.modelData)
                                         : null
+
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 54
 
                                     Connections {
                                         target: itemHover
@@ -733,30 +880,47 @@ PanelWindow {
                                         }
                                     }
 
-                                    // Indicador lateral de app ya abierta (preview disponible en hover)
+                                    // Outer 1px frame wrapping the focused item
                                     Rectangle {
-                                        visible: appDelegate.runningToplevel !== null
-                                        anchors.left: parent.left
-                                        anchors.top: parent.top
-                                        anchors.bottom: parent.bottom
-                                        anchors.margins: Theme.borderWidth
-                                        width: 3
-                                        color: appDelegate.isSelected ? Theme.bg : Theme.accent
+                                        anchors.fill: parent
+                                        radius: Theme.radius
+                                        color: "transparent"
+                                        border.width: 1
+                                        border.color: dockContainer.activeAccent
+                                        opacity: appDelegate.isSelected ? 1.0 : 0.0
+
+                                        Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
+                                        Behavior on border.color { ColorAnimation { duration: Theme.animFast } }
                                     }
 
-                                    Layout.fillWidth: true
-                                    Layout.preferredHeight: 48
-                                    radius: Theme.radius
-                                    color: isSelected
-                                        ? dockContainer.activeAccent
-                                        : (itemHover.containsMouse ? Theme.cardAlt : Theme.card)
-                                    border.width: Theme.borderWidth
-                                    border.color: isSelected
-                                        ? dockContainer.activeAccent
-                                        : (itemHover.containsMouse ? Theme.text : Theme.border)
+                                    // Inner row surface separated by a 3px gap when selected
+                                    Rectangle {
+                                        id: innerRow
+                                        anchors.fill: parent
+                                        anchors.margins: appDelegate.isSelected ? 3 : 0
+                                        radius: Theme.radius
+                                        color: appDelegate.isSelected
+                                            ? dockContainer.activeAccent
+                                            : (itemHover.containsMouse ? Theme.cardAlt : Theme.card)
+                                        border.width: Theme.borderWidth
+                                        border.color: appDelegate.isSelected
+                                            ? dockContainer.activeAccent
+                                            : (itemHover.containsMouse ? Theme.text : Theme.border)
 
-                                    Behavior on color { ColorAnimation { duration: 80 } }
-                                    Behavior on border.color { ColorAnimation { duration: 80 } }
+                                        Behavior on anchors.margins { NumberAnimation { duration: Theme.animFast } }
+                                        Behavior on color { ColorAnimation { duration: 80 } }
+                                        Behavior on border.color { ColorAnimation { duration: 80 } }
+
+                                        // Running window indicator stripe
+                                        Rectangle {
+                                            visible: appDelegate.runningToplevel !== null
+                                            anchors.left: parent.left
+                                            anchors.top: parent.top
+                                            anchors.bottom: parent.bottom
+                                            anchors.margins: Theme.borderWidth
+                                            width: 3
+                                            color: appDelegate.isSelected ? Theme.bg : Theme.accent
+                                        }
 
                                     RowLayout {
                                         anchors {
@@ -828,6 +992,7 @@ PanelWindow {
                                             font.pixelSize: 10
                                             font.bold: true
                                         }
+                                    }
                                     }
 
                                     MouseArea {

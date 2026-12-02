@@ -2,6 +2,7 @@ prefer-no-csd
 
 // Layout and window geometry
 layout {
+
     gaps 10
     center-focused-column "never"
     default-column-width { proportion 1.0; }
@@ -25,7 +26,7 @@ layout {
         on
         softness 0
         spread 0
-        offset x=7 y=7
+        offset x=4 y=4 // Smaller shadow offset
         color "#000000d9"
     }
 }
