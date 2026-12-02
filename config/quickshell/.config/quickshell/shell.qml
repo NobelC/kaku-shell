@@ -5,6 +5,7 @@ import "services"
 import "widgets"
 import "widgets/ribbon"
 import "widgets/osd"
+import "widgets/fx"
 import "widgets/launcher"
 import "widgets/lock"
 import "widgets/wallpaper"
@@ -65,6 +66,7 @@ ShellRoot {
     Osd {}
     NotificationPopups {}
     CaptureFlash {}
+    BasketWeaveOverlay {}
 
     // On-demand bar drawers
     LazyLoader { active: root.menuActive("dashboard");     DashboardMenu {} }

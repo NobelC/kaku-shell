@@ -45,6 +45,12 @@ Singleton {
     readonly property int shadowOffset: 4
     readonly property color shadowColor: dark ? "#07070c" : "#181825"
     readonly property color gridColor: Qt.rgba(text.r, text.g, text.b, dark ? 0.08 : 0.10)
+    
+        // Spawn-effect tokens (background reveal behind Launcher / Theme Picker)
+    readonly property color spawnDimColor: "#121312"
+    readonly property real spawnDimOpacity: 0.88
+    readonly property real spawnWeaveOpacity: 0.35
+    readonly property int spawnTileSize: 64
 
     // Animation tokens
     readonly property int animFast: 110

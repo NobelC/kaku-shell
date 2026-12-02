@@ -21,6 +21,7 @@ edk2-ovmf
 efibootmgr
 exfatprogs
 eza
+fastfetch
 fd
 firewalld
 fzf

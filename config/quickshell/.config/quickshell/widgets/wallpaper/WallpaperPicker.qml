@@ -101,6 +101,8 @@ PanelWindow {
             }
         }
 
+        // Trigger dim and basket weave when square finishes rising
+        ScriptAction { script: { SpawnFX.trigger(); shockwaveAnim.restart(); } }
         // Fase 2: se expande en el centro y muestra el carrusel
         ParallelAnimation {
             NumberAnimation {
@@ -256,6 +258,9 @@ PanelWindow {
     function openPicker() {
         if (pickerWindow.isOpen) return;
         closeAnim.stop();
+        shockwaveAnim.stop();
+        shockwaveFrame.opacity = 0.0;
+        shockwaveFrame.scale = 1.0;
         pickerWindow.previewSwatches = [Theme.bg, Theme.cardAlt, Theme.accent, Theme.accentSoft, Theme.highlight];
         pickerWindow.isClosing = false;
         pickerWindow.riseProgress = 0.0;
@@ -273,6 +278,9 @@ PanelWindow {
         if (!pickerWindow.isOpen) return;
         openDelayTimer.stop();
         openAnim.stop();
+        shockwaveAnim.stop();
+        shockwaveFrame.opacity = 0.0;
+        SpawnFX.release();
         pickerWindow.isClosing = true;
         pickerWindow.isOpen = false;
         closeAnim.restart();
@@ -336,6 +344,44 @@ PanelWindow {
             opacity: pickerWindow.trailStrength * Math.max(0.08, 0.58 - (index * 0.085))
             visible: pickerWindow.trailStrength > 0.01 && trailP > 0.01 && trailP < 0.995
             antialiasing: true
+        }
+    }
+
+    // Perimeter shockwave frame on Phase 2 expansion
+    Rectangle {
+        id: shockwaveFrame
+        width: pickerWindow.panelWidth
+        height: pickerWindow.panelHeight
+        x: (pickerWindow.width - width) / 2
+        y: pickerWindow.targetCenterY - (height / 2)
+        radius: Theme.radius
+        color: "transparent"
+        border.width: Theme.borderWidth
+        border.color: Theme.accent
+        scale: 1.0
+        opacity: 0.0
+        visible: opacity > 0.01
+        antialiasing: false
+
+        ParallelAnimation {
+            id: shockwaveAnim
+            // Longer outward pulse with slower fade so the frame stays readable
+            NumberAnimation {
+                target: shockwaveFrame
+                property: "scale"
+                from: 1.0
+                to: 1.32
+                duration: 340
+                easing.type: Easing.OutQuart
+            }
+            NumberAnimation {
+                target: shockwaveFrame
+                property: "opacity"
+                from: 1.0
+                to: 0.0
+                duration: 340
+                easing.type: Easing.OutQuad
+            }
         }
     }
 
