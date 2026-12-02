@@ -37,6 +37,7 @@ if [[ "$R_ANGLE" == "$last_angle" ]]; then
 fi
 printf '%s\n' "$R_ANGLE" >| "$last_angle_file"
 
+# Hard straight-edge wipe across cardinal and diagonal axes
 awww img "$wall_src" \
   --transition-type wipe \
   --transition-angle "$R_ANGLE" \
