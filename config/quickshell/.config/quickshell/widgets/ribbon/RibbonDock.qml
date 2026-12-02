@@ -23,7 +23,7 @@ PanelWindow {
     Region { id: dockRegion; item: dockBody }
 
     readonly property int dockHeight: 44
-    readonly property int shadowSize: 5
+    readonly property int shadowSize: Theme.shadowOffset !== undefined ? Theme.shadowOffset : 3
     readonly property int horizontalPadding: 14
     readonly property int bodyWidth: Math.max(84, iconsRow.implicitWidth + horizontalPadding * 2)
     readonly property int totalWidth: bodyWidth + shadowSize
@@ -111,6 +111,21 @@ PanelWindow {
             NumberAnimation { duration: Theme.animMedium; easing.type: Theme.easeSmooth }
         }
 
+        function syncRibbonSeam() {
+            if (dockWindow.isShown || y < (parent.height - 0.5)) {
+                Niri.activeRibbonScreen = (dockWindow.screen && dockWindow.screen.name) ? dockWindow.screen.name : "";
+                Niri.activeRibbonX = dockContainer.x + Theme.borderWidth;
+                Niri.activeRibbonWidth = Math.max(0, dockWindow.bodyWidth - (Theme.borderWidth * 2));
+            } else {
+                Niri.activeRibbonWidth = 0;
+                Niri.activeRibbonScreen = "";
+            }
+        }
+
+        onXChanged: syncRibbonSeam()
+        onYChanged: syncRibbonSeam()
+        onWidthChanged: syncRibbonSeam()
+
         // Hard offset shadow (lado derecho)
         Rectangle {
             x: dockWindow.shadowSize
@@ -129,33 +144,39 @@ PanelWindow {
             width: dockWindow.bodyWidth
             height: dockWindow.dockHeight
             radius: Theme.radius
-            color: Theme.bg
+            color: Theme.card
 
-            // Borde superior (2px)
+            // Top border matching ScreenFrame
             Rectangle {
                 anchors.top: parent.top
                 anchors.left: parent.left
                 anchors.right: parent.right
                 height: Theme.borderWidth
-                color: Theme.border
+                color: Theme.text
+
+                Behavior on color { ColorAnimation { duration: Theme.animMedium } }
             }
 
-            // Borde izquierdo (2px)
+            // Left border matching ScreenFrame
             Rectangle {
                 anchors.top: parent.top
                 anchors.bottom: parent.bottom
                 anchors.left: parent.left
                 width: Theme.borderWidth
-                color: Theme.border
+                color: Theme.text
+
+                Behavior on color { ColorAnimation { duration: Theme.animMedium } }
             }
 
-            // Borde derecho (2px)
+            // Right border matching ScreenFrame
             Rectangle {
                 anchors.top: parent.top
                 anchors.bottom: parent.bottom
                 anchors.right: parent.right
                 width: Theme.borderWidth
-                color: Theme.border
+                color: Theme.text
+
+                Behavior on color { ColorAnimation { duration: Theme.animMedium } }
             }
         }
 
@@ -172,31 +193,43 @@ PanelWindow {
                     id: appTile
                     required property var modelData
                     readonly property bool isFocused: modelData.is_focused
+                    readonly property bool isActive: isFocused || tileMouse.containsMouse
+                    readonly property color activeColor: Theme.accent
 
                     width: 28
                     height: 28
 
+                    // Outer 1px frame shown when focused or hovered
                     Rectangle {
                         anchors.fill: parent
                         radius: Theme.radius
-                        color: appTile.isFocused
-                            ? Theme.accent
-                            : (tileMouse.containsMouse ? Theme.cardAlt : Theme.card)
-                        border.width: Theme.borderWidth
-                        border.color: appTile.isFocused
-                            ? Theme.accent
-                            : (tileMouse.containsMouse ? Theme.text : Theme.border)
+                        color: "transparent"
+                        border.width: 1
+                        border.color: appTile.activeColor
+                        opacity: appTile.isActive ? 1.0 : 0.0
+
+                        Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
+                        Behavior on border.color { ColorAnimation { duration: Theme.animFast } }
+                    }
+
+                    // Inner fill separated by a 3px gap
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.margins: 3
+                        radius: Theme.radius
+                        color: appTile.isActive ? appTile.activeColor : Theme.card
+                        border.width: appTile.isActive ? 0 : 1
+                        border.color: Theme.border
 
                         Behavior on color { ColorAnimation { duration: Theme.animFast } }
-                        Behavior on border.color { ColorAnimation { duration: Theme.animFast } }
                     }
 
                     Text {
                         anchors.centerIn: parent
                         text: AppGlyphs.resolve(appTile.modelData.app_id, appTile.modelData.title)
-                        color: appTile.isFocused ? Theme.bg : (tileMouse.containsMouse ? Theme.text : Theme.sub)
+                        color: appTile.isActive ? Theme.bg : Theme.sub
                         font.family: Theme.fontFamily
-                        font.pixelSize: 15
+                        font.pixelSize: 14
 
                         Behavior on color { ColorAnimation { duration: Theme.animFast } }
                     }

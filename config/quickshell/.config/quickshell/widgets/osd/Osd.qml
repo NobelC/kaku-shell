@@ -9,17 +9,17 @@ PanelWindow {
         bottom: true
     }
     margins {
-        bottom: 18
+        bottom: 0
     }
 
-    readonly property int shadowSize: 4
+    readonly property int shadowSize: Theme.shadowOffset !== undefined ? Theme.shadowOffset : 3
     readonly property int cardHeight: 40
     readonly property real cardWidth: Math.min(380, Math.max(220, contentRow.implicitWidth + 28))
 
-    implicitWidth: cardWidth + shadowSize
-    implicitHeight: cardHeight + shadowSize
+    implicitWidth: cardWidth + (shadowSize * 2)
+    implicitHeight: cardHeight
     color: "transparent"
-    visible: isShown || cardWrapper.opacity > 0.01
+    visible: isShown || cardWrapper.height > 0.5
     exclusionMode: ExclusionMode.Ignore
     mask: Region {}
 
@@ -148,24 +148,40 @@ PanelWindow {
 
     Item {
         id: cardWrapper
-        anchors.fill: parent
-        opacity: osdWindow.isShown ? 1.0 : 0.0
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        height: osdWindow.isShown ? osdWindow.cardHeight : 0
+        clip: true
 
-        transform: Translate {
-            y: osdWindow.isShown ? 0 : 14
-            Behavior on y {
-                NumberAnimation { duration: Theme.animMedium; easing.type: Theme.easeOut }
+        Behavior on height {
+            NumberAnimation {
+                duration: osdWindow.isShown ? Theme.animMedium : Theme.animFast
+                easing.type: osdWindow.isShown ? Theme.easeOut : Theme.easeIn
             }
         }
 
-        Behavior on opacity {
-            NumberAnimation { duration: Theme.animMedium; easing.type: Theme.easeSmooth }
+        function syncOsdSeam() {
+            if (osdWindow.isShown || height > 0.5) {
+                Niri.activeOsdScreen = (osdWindow.screen && osdWindow.screen.name) ? osdWindow.screen.name : "";
+                Niri.activeOsdWidth = Math.max(0, osdWindow.cardWidth - (Theme.borderWidth * 2));
+            } else {
+                Niri.activeOsdWidth = 0;
+                Niri.activeOsdScreen = "";
+            }
         }
 
-        // Hard offset shadow
+        onHeightChanged: syncOsdSeam()
+        Connections {
+            target: osdWindow
+            function onCardWidthChanged() { cardWrapper.syncOsdSeam(); }
+            function onIsShownChanged() { cardWrapper.syncOsdSeam(); }
+        }
+
+        // Right-side hard offset shadow flush with bottom edge
         Rectangle {
-            x: osdWindow.shadowSize
-            y: osdWindow.shadowSize
+            x: osdWindow.shadowSize * 2
+            y: 0
             width: osdWindow.cardWidth
             height: osdWindow.cardHeight
             radius: Theme.radius
@@ -174,20 +190,45 @@ PanelWindow {
             Behavior on color { ColorAnimation { duration: Theme.animFast } }
         }
 
-        // Main card body
+        // Main card body without bottom border so it merges with the screen frame
         Rectangle {
             id: card
-            x: 0
+            x: osdWindow.shadowSize
             y: 0
             width: osdWindow.cardWidth
             height: osdWindow.cardHeight
             radius: Theme.radius
-            color: Theme.bg
-            border.width: Theme.borderWidth
-            border.color: Theme.text
+            color: Theme.card
             clip: true
 
             Behavior on color { ColorAnimation { duration: Theme.animFast } }
+
+            // Top border
+            Rectangle {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                height: Theme.borderWidth
+                color: Theme.text
+            }
+
+            // Left border
+            Rectangle {
+                anchors.left: parent.left
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                width: Theme.borderWidth
+                color: Theme.text
+            }
+
+            // Right border
+            Rectangle {
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                width: Theme.borderWidth
+                color: Theme.text
+            }
 
             Row {
                 id: contentRow

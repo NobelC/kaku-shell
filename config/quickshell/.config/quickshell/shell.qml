@@ -50,7 +50,7 @@ ShellRoot {
         return Niri.activeBarMenu === name || root.keptMenu === name;
     }
 
-    // Per-screen top bars
+    // Per-screen top bars and perimeter screen frames
     Variants {
         model: Quickshell.screens
 
@@ -105,5 +105,15 @@ ShellRoot {
     IpcHandler {
         target: "clipboard"
         function toggle(): void { Niri.toggleBarMenu("clipboard"); }
+    }
+
+    // Topmost perimeter frame rendered above all overlays
+    Variants {
+        model: Quickshell.screens
+
+        delegate: ScreenFrame {
+            required property var modelData
+            screen: modelData
+        }
     }
 }
