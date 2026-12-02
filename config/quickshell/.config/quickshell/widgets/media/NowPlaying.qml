@@ -58,7 +58,7 @@ Item {
     readonly property real loopGap: 14
 
   
-    implicitWidth: hasPlayer ? 90 : 0
+    implicitWidth: hasPlayer ? (39 + viewportWidth) : 0
     implicitHeight: 24
     visible: implicitWidth > 0.5
     clip: true
