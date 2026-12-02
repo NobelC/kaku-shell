@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+DEFAULT_REPO="$HOME/Projects/neo-brutalism-desktop"
+
+# Resolve active git repo or fallback to project root
+if git rev-parse --show-toplevel >/dev/null 2>&1; then
+  REPO_DIR="$(git rev-parse --show-toplevel)"
+else
+  REPO_DIR="$DEFAULT_REPO"
+fi
+cd "$REPO_DIR"
+
+CMD="${1:-sync}"
+BASE_BRANCH="${2:-main}"
+
+# Allow shorthand: sync-branches style
+if [[ "$CMD" != "sync" && "$CMD" != "status" && "$CMD" != "check" ]]; then
+  BASE_BRANCH="$CMD"
+  CMD="sync"
+fi
+
+show_status() {
+  local b missing extra files
+  git fetch --all --prune >/dev/null 2>&1 || true
+  while IFS= read -r b; do
+    [[ "$b" == "origin/HEAD" || "$b" == "origin" ]] && continue
+    read -r missing extra < <(git rev-list --left-right --count "${BASE_BRANCH}...${b}")
+    if git diff --quiet "$BASE_BRANCH" "$b"; then
+      files="IDENTICAL"
+    else
+      files="DIFF"
+    fi
+    printf "%-22s | missing from %s: %-2s | extra: %-2s | files: %s\n" \
+      "$b" "$BASE_BRANCH" "$missing" "$extra" "$files"
+  done < <(git for-each-ref --format='%(refname:short)' refs/heads/ refs/remotes/origin/)
+}
+
+sync_all() {
+  local orig_branch b failed=0
+
+  # Abort if working tree has uncommitted changes
+  if [[ -n "$(git status --porcelain)" ]]; then
+    echo "STOP: Commit or stash uncommitted changes first:"
+    git status -s
+    exit 1
+  fi
+
+  orig_branch="$(git symbolic-ref --short HEAD 2>/dev/null || echo "$BASE_BRANCH")"
+
+  git fetch --all --prune
+  git checkout "$BASE_BRANCH"
+  git pull --ff-only origin "$BASE_BRANCH"
+
+  # Fast-forward all other local branches from base
+  while IFS= read -r b; do
+    [[ "$b" == "$BASE_BRANCH" ]] && continue
+    echo "Updating branch: $b"
+    git checkout "$b"
+    if ! git merge --ff-only "$BASE_BRANCH"; then
+      echo "FAILED: $b diverged from $BASE_BRANCH"
+      failed=1
+      break
+    fi
+  done < <(git for-each-ref --format='%(refname:short)' refs/heads/)
+
+  git checkout "$orig_branch" >/dev/null 2>&1 || true
+
+  if [[ "$failed" -ne 0 ]]; then
+    exit 1
+  fi
+
+  git push origin --all
+  echo "OK: All branches synced from $BASE_BRANCH."
+}
+
+case "$CMD" in
+  status|check)
+    show_status
+    ;;
+  sync)
+    sync_all
+    ;;
+  *)
+    echo "Usage: sync-branches [sync|status] [base_branch]"
+    exit 1
+    ;;
+esac
