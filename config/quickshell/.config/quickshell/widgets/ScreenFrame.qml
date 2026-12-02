@@ -35,12 +35,13 @@ PanelWindow {
     readonly property bool ribbonOnThisScreen: Niri.activeRibbonWidth > 0
         && (Niri.activeRibbonScreen === "" || Niri.activeRibbonScreen === screenName)
     readonly property bool bottomCutActive: osdOnThisScreen || ribbonOnThisScreen
+    // Fallback to 0 to avoid assigning undefined to real on initial load
     readonly property real bottomCutLeft: osdOnThisScreen
-        ? Math.max(0, (width - Niri.activeOsdWidth) / 2)
-        : Math.max(0, Niri.activeRibbonX)
+        ? Math.max(0, (width - (Niri.activeOsdWidth || 0)) / 2)
+        : Math.max(0, Niri.activeRibbonX || 0)
     readonly property real bottomCutWidth: osdOnThisScreen
-        ? Niri.activeOsdWidth
-        : Niri.activeRibbonWidth
+        ? (Niri.activeOsdWidth || 0)
+        : (Niri.activeRibbonWidth || 0)
 
     visible: frameEnabled && frameContainer.opacity > 0.01
 
