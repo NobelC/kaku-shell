@@ -71,3 +71,17 @@ AI-assisted contributions are welcome under the following conditions:
 * **Manual Review & Comprehension:** Review every AI-generated line by hand, ensure it strictly follows what was requested, and understand how it differs from the existing code.
 * **No Massive Dumps:** Avoid large, sweeping changes that are hard to audit line by line.
 * **Atomic, Targeted Fixes:** Keep contributions focused and atomic—solving real issues or making clear, scoped improvements rather than submitting broad, unvetted output from generic prompts like *"improve the performance of this entire project."*
+
+---
+
+## 7. Branching & Experimental Workflow
+
+* **Branch Hierarchy:**
+  * `main`: Stable, daily-driver baseline.
+  * `style`, `perf`, `modules`: Domain integration branches used to validate and stage changes before merging into `main`.
+  * `<domain>/<task>` (e.g., `style/panel-wifi-distribution`): Short-lived working sub-branches where all development happens. Do not commit directly to `main` or directly to the domain branches.
+* **Environment Sync on Branch Switch:** After switching branches, run `bash scripts/auto-stow` so symlinks under `~/.config/` and `~/.local/bin/` match the active branch, then verify with `qs log`.
+* **Companion Repository & Override Base Template:**
+  * Experimental aesthetic variants or module layouts not merged into `main` are published in a separate companion repository so users can explore and adopt alternatives per module.
+  * The companion repository provides a base override template (`.sh` / `.py`) where contributors only declare the list of modified relative file paths (`config/...` or `scripts/...`).
+  * Running the template normalizes target paths under `$HOME`, redirects symlinks cleanly without dirtying tracked files in `main`, and re-applies overrides reliably on any machine after `git pull`.
