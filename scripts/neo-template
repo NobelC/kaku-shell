@@ -1,0 +1,179 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# CLI manager for modular aesthetic and functional overrides
+REPO_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+DEFAULT_BASE="${XDG_CONFIG_HOME:-$HOME/.config}/neo-brutalism-overrides"
+BACKUP_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/neo-brutalism-overrides/backups"
+
+usage() {
+  cat <<'HELP'
+Usage: neo-template <command> [args]
+
+Commands:
+  init <name> [rel_path...]   Create an override profile with declared repo paths
+  apply [profile_or_dir]      Normalize paths and link overrides into $HOME
+  restore [profile_or_dir]    Restore original stow symlinks for a profile (or all)
+  status                      Show currently active overrides and backup state
+HELP
+}
+
+resolve_target() {
+  local rel="$1"
+  rel="${rel#./}"
+
+  if [[ "$rel" == config/*/* ]]; then
+    local sub="${rel#config/*/}"
+    printf '%s/%s\n' "$HOME" "$sub"
+  elif [[ "$rel" == scripts/* ]]; then
+    local base="${rel##*/}"
+    printf '%s/.local/bin/%s\n' "$HOME" "${base%.*}"
+  else
+    return 1
+  fi
+}
+
+resolve_profile_dir() {
+  local arg="${1:-default}"
+  if [[ -d "$arg" ]]; then
+    cd "$arg" && pwd
+  elif [[ -f "$arg" ]]; then
+    cd "$(dirname "$arg")" && pwd
+  else
+    printf '%s/%s\n' "$DEFAULT_BASE" "$arg"
+  fi
+}
+
+cmd_init() {
+  local name="${1:-}"
+  if [[ -z "$name" ]]; then
+    echo "Error: profile name required (e.g., neo-template init wifi-style config/quickshell/...)" >&2
+    exit 1
+  fi
+  shift
+
+  local pdir="$DEFAULT_BASE/$name"
+  mkdir -p "$pdir"
+  local manifest="$pdir/override.conf"
+
+  {
+    echo "# Declare modified relative paths from neo-brutalism-desktop"
+    echo "FILES=("
+    for rel in "$@"; do
+      rel="${rel#./}"
+      echo "  \"$rel\""
+      if [[ -f "$REPO_DIR/$rel" && ! -f "$pdir/$rel" ]]; then
+        mkdir -p "$(dirname "$pdir/$rel")"
+        cp -f "$REPO_DIR/$rel" "$pdir/$rel"
+      fi
+    done
+    echo ")"
+  } >| "$manifest"
+
+  echo "Initialized override profile at: $pdir"
+  echo "Edit files inside $pdir and run: neo-template apply $name"
+}
+
+cmd_apply() {
+  local pdir
+  pdir="$(resolve_profile_dir "${1:-default}")"
+  local manifest="$pdir/override.conf"
+
+  if [[ ! -f "$manifest" ]]; then
+    echo "Error: manifest not found at $manifest" >&2
+    exit 1
+  fi
+
+  FILES=()
+  # shellcheck source=/dev/null
+  source "$manifest"
+
+  if [[ ${#FILES[@]} -eq 0 ]]; then
+    echo "No paths declared in $manifest"
+    exit 0
+  fi
+
+  mkdir -p "$BACKUP_DIR"
+
+  for rel in "${FILES[@]}"; do
+    rel="${rel#./}"
+    local src="$pdir/$rel"
+    local target
+    target="$(resolve_target "$rel")" || {
+      echo "Skipping unsupported path format: $rel" >&2
+      continue
+    }
+
+    if [[ ! -f "$src" ]]; then
+      echo "Missing override file: $src" >&2
+      exit 1
+    fi
+
+    local backup_link="$BACKUP_DIR/${rel//\//__}.bak"
+    if [[ -L "$target" && ! -e "$backup_link" ]]; then
+      ln -s "$(readlink "$target")" "$backup_link"
+    fi
+
+    mkdir -p "$(dirname "$target")"
+    [[ "$rel" == scripts/* ]] && chmod +x "$src"
+    ln -sfn "$src" "$target"
+    echo "Applied: $target -> $src"
+  done
+}
+
+cmd_restore() {
+  local pdir
+  pdir="$(resolve_profile_dir "${1:-default}")"
+  local manifest="$pdir/override.conf"
+
+  if [[ -f "$manifest" ]]; then
+    FILES=()
+    # shellcheck source=/dev/null
+    source "$manifest"
+    for rel in "${FILES[@]}"; do
+      rel="${rel#./}"
+      local target
+      target="$(resolve_target "$rel")" || continue
+      local backup_link="$BACKUP_DIR/${rel//\//__}.bak"
+      if [[ -L "$backup_link" ]]; then
+        local orig_dest
+        orig_dest="$(readlink "$backup_link")"
+        mkdir -p "$(dirname "$target")"
+        ln -sfn "$orig_dest" "$target"
+        rm -f "$backup_link"
+        echo "Restored: $target"
+      fi
+    done
+  else
+    echo "No manifest found at $manifest" >&2
+    exit 1
+  fi
+}
+
+cmd_status() {
+  if [[ ! -d "$BACKUP_DIR" ]] || [[ -z "$(ls -A "$BACKUP_DIR" 2>/dev/null)" ]]; then
+    echo "No active overrides."
+    exit 0
+  fi
+
+  for bak in "$BACKUP_DIR"/*.bak; do
+    [[ -L "$bak" ]] || continue
+    local name="${bak##*/}"
+    name="${name%.bak}"
+    local rel="${name//__/\/}"
+    local target
+    target="$(resolve_target "$rel")" || continue
+    local current="missing"
+    [[ -L "$target" ]] && current="$(readlink "$target")"
+    echo "$rel -> $current"
+  done
+}
+
+case "${1:-}" in
+  init)    shift; cmd_init "$@" ;;
+  apply)   shift; cmd_apply "$@" ;;
+  restore) shift; cmd_restore "$@" ;;
+  status)  cmd_status ;;
+  -h|--help|"") usage ;;
+  *) echo "Unknown command: $1" >&2; usage; exit 1 ;;
+esac

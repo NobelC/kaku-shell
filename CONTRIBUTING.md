@@ -83,5 +83,5 @@ AI-assisted contributions are welcome under the following conditions:
 * **Environment Sync on Branch Switch:** After switching branches, run `bash scripts/auto-stow` so symlinks under `~/.config/` and `~/.local/bin/` match the active branch, then verify with `qs log`.
 * **Companion Repository & Override Base Template:**
   * Experimental aesthetic variants or module layouts not merged into `main` are published in a separate companion repository so users can explore and adopt alternatives per module.
-  * The companion repository provides a base override template (`.sh` / `.py`) where contributors only declare the list of modified relative file paths (`config/...` or `scripts/...`).
-  * Running the template normalizes target paths under `$HOME`, redirects symlinks cleanly without dirtying tracked files in `main`, and re-applies overrides reliably on any machine after `git pull`.
+  * Use the built-in `neo-template` command (`neo-template init` / `neo-template apply`) where contributors only declare the list of modified relative file paths (`config/...` or `scripts/...`).
+  * Running `neo-template apply` normalizes target paths under `$HOME`, redirects symlinks cleanly without dirtying tracked files in `main`, and re-applies overrides reliably on any machine after `git pull`.
