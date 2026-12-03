@@ -203,7 +203,7 @@ BarDrawer {
                         id: audCodeLbl
                         anchors.centerIn: parent
                         text: "AUD-01"
-                        color: Theme.accent
+                        color: "#ffffff"
                         font.family: Theme.codeTagFont
                         font.pixelSize: Theme.codeTagSize
                         font.bold: true
@@ -218,7 +218,7 @@ BarDrawer {
                     Text {
                         Layout.fillWidth: true
                         text: "音響 // AUDIO"
-                        color: Theme.bg
+                        color: "#ffffff"
                         font.family: Theme.cjkFont
                         font.pixelSize: 12
                         font.bold: true
@@ -230,7 +230,7 @@ BarDrawer {
                     Text {
                         Layout.fillWidth: true
                         text: "PIPEWIRE // MIXER"
-                        color: Theme.bg
+                        color: "#ffffff"
                         opacity: 0.85
                         font.family: Theme.codeTagFont
                         font.pixelSize: 9
@@ -251,7 +251,7 @@ BarDrawer {
                     Text {
                         anchors.centerIn: parent
                         text: ""
-                        color: mixHover.containsMouse ? Theme.bg : Theme.text
+                        color: "#ffffff"
                         font.family: Theme.fontFamily
                         font.pixelSize: 12
                     }
@@ -332,7 +332,7 @@ BarDrawer {
                         Text {
                             anchors.centerIn: parent
                             text: root.sinkIcon()
-                            color: root.sinkMuted ? Theme.bg : Theme.accentSoft
+                            color: "#ffffff"
                             font.family: Theme.fontFamily
                             font.pixelSize: 13
                         }
@@ -367,7 +367,7 @@ BarDrawer {
                         Layout.preferredWidth: 36
                         horizontalAlignment: Text.AlignRight
                         text: root.sinkMuted ? "MUTE" : Math.round(root.sinkVol * 100) + "%"
-                        color: root.sinkMuted ? Theme.warn : Theme.text
+                        color: "#ffffff"
                         font.family: Theme.fontFamily
                         font.pixelSize: 10
                         font.bold: true
@@ -391,7 +391,7 @@ BarDrawer {
                         Text {
                             anchors.centerIn: parent
                             text: root.sourceMuted ? "󰍭" : "󰍬"
-                            color: root.sourceMuted ? Theme.bg : Theme.highlight
+                            color: "#ffffff"
                             font.family: Theme.fontFamily
                             font.pixelSize: 13
                         }
@@ -424,7 +424,7 @@ BarDrawer {
                         Layout.preferredWidth: 36
                         horizontalAlignment: Text.AlignRight
                         text: root.sourceMuted ? "MUTE" : Math.round(root.sourceVol * 100) + "%"
-                        color: root.sourceMuted ? Theme.warn : Theme.sub
+                        color: "#ffffff"
                         font.family: Theme.fontFamily
                         font.pixelSize: 10
                         font.bold: true
@@ -452,7 +452,7 @@ BarDrawer {
                 Text {
                     visible: root.physicalOutputs.length > 0
                     text: "OUTPUTS"
-                    color: Theme.muted
+                    color: "#ffffff"
                     font.family: Theme.fontFamily
                     font.pixelSize: 9
                     font.bold: true
@@ -498,7 +498,7 @@ BarDrawer {
 
                                 Text {
                                     text: Audio.deviceIcon(outDevRow.modelData)
-                                    color: outDevRow.isDefault ? Theme.accent : Theme.muted
+                                    color: "#ffffff"
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 13
                                 }
@@ -506,7 +506,7 @@ BarDrawer {
                                 Text {
                                     Layout.fillWidth: true
                                     text: Audio.nodeLabel(outDevRow.modelData, "Output")
-                                    color: outDevRow.isDefault ? Theme.text : Theme.sub
+                                    color: "#ffffff"
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 11
                                     font.bold: outDevRow.isDefault
@@ -529,7 +529,7 @@ BarDrawer {
                 Text {
                     visible: root.virtualBuses.length > 0
                     text: "VIRTUAL BUSES"
-                    color: Theme.muted
+                    color: "#ffffff"
                     font.family: Theme.fontFamily
                     font.pixelSize: 9
                     font.bold: true
@@ -575,7 +575,7 @@ BarDrawer {
 
                                 Text {
                                     text: "󰐹"
-                                    color: busRow.isDefault ? Theme.highlight : Theme.muted
+                                    color: "#ffffff"
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 13
                                 }
@@ -583,7 +583,7 @@ BarDrawer {
                                 Text {
                                     Layout.fillWidth: true
                                     text: Audio.nodeLabel(busRow.modelData, "Virtual Bus")
-                                    color: busRow.isDefault ? Theme.text : Theme.sub
+                                    color: "#ffffff"
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 11
                                     font.bold: busRow.isDefault
@@ -606,7 +606,7 @@ BarDrawer {
                 Text {
                     visible: root.inputDevices.length > 1
                     text: "INPUTS"
-                    color: Theme.muted
+                    color: "#ffffff"
                     font.family: Theme.fontFamily
                     font.pixelSize: 9
                     font.bold: true
@@ -652,7 +652,7 @@ BarDrawer {
 
                                 Text {
                                     text: inDevRow.isDefault ? "" : ""
-                                    color: inDevRow.isDefault ? Theme.highlight : Theme.muted
+                                    color: "#ffffff"
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 13
                                 }
@@ -660,7 +660,7 @@ BarDrawer {
                                 Text {
                                     Layout.fillWidth: true
                                     text: Audio.nodeLabel(inDevRow.modelData, "Input")
-                                    color: inDevRow.isDefault ? Theme.text : Theme.sub
+                                    color: "#ffffff"
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 11
                                     font.bold: inDevRow.isDefault
@@ -683,7 +683,7 @@ BarDrawer {
                 Text {
                     visible: root.groupedApps.length > 0
                     text: "APPLICATIONS"
-                    color: Theme.muted
+                    color: "#ffffff"
                     font.family: Theme.fontFamily
                     font.pixelSize: 9
                     font.bold: true
@@ -727,7 +727,7 @@ BarDrawer {
                                     Text {
                                         Layout.fillWidth: true
                                         text: appRow.modelData.name.toUpperCase()
-                                        color: Theme.text
+                                        color: "#ffffff"
                                         font.family: Theme.fontFamily
                                         font.pixelSize: 10
                                         font.bold: true

@@ -25,7 +25,7 @@ Item {
             anchors.margins: 3
             color: "transparent"
             border.width: 1
-            border.color: root.stampColor
+            border.color: Theme.accentSoft
         }
 
         Column {
@@ -39,7 +39,7 @@ Item {
                     required property string modelData
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: modelData
-                    color: root.stampColor
+                    color: "#ffffff"
                     font.family: (Theme.industrialFont !== undefined && Theme.industrialFont !== "") ? Theme.industrialFont : ((Theme.cjkFont !== undefined && Theme.cjkFont !== "") ? Theme.cjkFont : "Noto Sans CJK JP")
                     font.weight: Font.Black
                     font.pixelSize: Math.max(10, Math.floor(root.stampSize * 0.44))
@@ -52,7 +52,7 @@ Item {
             visible: !root.vertical
             anchors.centerIn: parent
             text: root.kanji
-            color: root.stampColor
+            color: "#ffffff"
             font.family: (Theme.industrialFont !== undefined && Theme.industrialFont !== "") ? Theme.industrialFont : ((Theme.cjkFont !== undefined && Theme.cjkFont !== "") ? Theme.cjkFont : "Noto Sans CJK JP")
             font.weight: Font.Black
             font.pixelSize: Math.max(10, Math.floor(root.stampSize * 0.42))

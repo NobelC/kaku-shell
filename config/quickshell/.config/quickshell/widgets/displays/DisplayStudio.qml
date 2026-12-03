@@ -137,7 +137,7 @@ PanelWindow {
                         Text {
                             anchors.centerIn: parent
                             text: "󰍹"
-                            color: Theme.bg
+                            color: "#ffffff"
                             font.family: Theme.fontFamily
                             font.pixelSize: 16
                         }
@@ -149,7 +149,7 @@ PanelWindow {
 
                         Text {
                             text: "DSP-01 // 表示 // DISPLAY STUDIO"
-                            color: Theme.text
+                            color: "#ffffff"
                             font.family: Theme.cjkFont
                             font.pixelSize: 13
                             font.bold: true
@@ -161,7 +161,7 @@ PanelWindow {
                             text: studioWindow.targetObj
                                 ? (studioWindow.targetObj.name + "  ·  " + (studioWindow.targetObj.model || "GENERIC")).toUpperCase()
                                 : "SELECT MONITOR"
-                            color: Theme.accentSoft
+                            color: "#ffffff"
                             font.family: Theme.fontFamily
                             font.pixelSize: 10
                             font.bold: true
@@ -188,7 +188,7 @@ PanelWindow {
                                     id: tabTxt
                                     anchors.centerIn: parent
                                     text: modelData.name
-                                    color: active ? Theme.bg : Theme.text
+                                    color: "#ffffff"
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 9
                                     font.bold: true
@@ -218,7 +218,7 @@ PanelWindow {
 
                     Text {
                         text: "DSP-01 // 01 // 動作 // WORK MODE"
-                        color: Theme.muted
+                        color: "#ffffff"
                         font.family: Theme.codeTagFont
                         font.pixelSize: Theme.codeTagSize
                         font.bold: true
@@ -257,7 +257,7 @@ PanelWindow {
                                     Text {
                                         anchors.horizontalCenter: parent.horizontalCenter
                                         text: wmBtn.modelData.label
-                                        color: wmBtn.selected ? Theme.bg : Theme.text
+                                        color: "#ffffff"
                                         font.family: Theme.fontFamily
                                         font.pixelSize: 10
                                         font.bold: true
@@ -266,7 +266,7 @@ PanelWindow {
                                     Text {
                                         anchors.horizontalCenter: parent.horizontalCenter
                                         text: wmBtn.modelData.sub
-                                        color: wmBtn.selected ? Theme.bg : Theme.muted
+                                        color: "#ffffff"
                                         font.family: Theme.fontFamily
                                         font.pixelSize: 8
                                         opacity: wmBtn.selected ? 0.85 : 1.0
@@ -292,7 +292,7 @@ PanelWindow {
 
                     Text {
                         text: "DSP-01 // 02 // 解像 // RESOLUTION & REFRESH"
-                        color: Theme.muted
+                        color: "#ffffff"
                         font.family: Theme.codeTagFont
                         font.pixelSize: Theme.codeTagSize
                         font.bold: true
@@ -337,7 +337,7 @@ PanelWindow {
                                     Text {
                                         anchors.centerIn: parent
                                         text: modelData + "Hz"
-                                        color: selected ? Theme.bg : Theme.text
+                                        color: "#ffffff"
                                         font.family: Theme.fontFamily
                                         font.pixelSize: 9
                                         font.bold: selected
@@ -363,7 +363,7 @@ PanelWindow {
 
                     Text {
                         text: "DSP-01 // 03 // 倍率 // SCALE"
-                        color: Theme.muted
+                        color: "#ffffff"
                         font.family: Theme.codeTagFont
                         font.pixelSize: Theme.codeTagSize
                         font.bold: true
@@ -391,7 +391,7 @@ PanelWindow {
                                 Text {
                                     anchors.centerIn: parent
                                     text: modelData.toFixed(2) + "x"
-                                    color: selected ? Theme.bg : Theme.text
+                                    color: "#ffffff"
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 9
                                     font.bold: true
@@ -420,7 +420,7 @@ PanelWindow {
 
                         Text {
                             text: "DSP-01 // 04 // 回転 // ROTATION"
-                            color: Theme.muted
+                            color: "#ffffff"
                             font.family: Theme.codeTagFont
                             font.pixelSize: Theme.codeTagSize
                             font.bold: true
@@ -453,7 +453,7 @@ PanelWindow {
                                     Text {
                                         anchors.centerIn: parent
                                         text: modelData.label
-                                        color: selected ? Theme.bg : Theme.text
+                                        color: "#ffffff"
                                         font.family: Theme.fontFamily
                                         font.pixelSize: 9
                                         font.bold: true
@@ -478,7 +478,7 @@ PanelWindow {
 
                         Text {
                             text: "DSP-01 // 05 // 配置 // POSITION"
-                            color: Theme.muted
+                            color: "#ffffff"
                             font.family: Theme.codeTagFont
                             font.pixelSize: Theme.codeTagSize
                             font.bold: true
@@ -511,7 +511,7 @@ PanelWindow {
                                     Text {
                                         anchors.centerIn: parent
                                         text: modelData.label
-                                        color: selected ? Theme.bg : Theme.text
+                                        color: "#ffffff"
                                         font.family: Theme.fontFamily
                                         font.pixelSize: 9
                                         font.bold: true
@@ -554,7 +554,7 @@ PanelWindow {
                             id: primTxt
                             anchors.centerIn: parent
                             text: "★ SET PRIMARY"
-                            color: Theme.text
+                            color: "#ffffff"
                             font.family: Theme.fontFamily
                             font.pixelSize: 10
                             font.bold: true
@@ -586,7 +586,7 @@ PanelWindow {
                             id: cancelTxt
                             anchors.centerIn: parent
                             text: "DSP-01 // ESC // CLOSE"
-                            color: Theme.sub
+                            color: "#ffffff"
                             font.family: Theme.codeTagFont
                             font.pixelSize: Theme.codeTagSize
                             font.bold: true
@@ -613,7 +613,7 @@ PanelWindow {
                             id: applyTxt
                             anchors.centerIn: parent
                             text: "APPLY & SAVE"
-                            color: Theme.bg
+                            color: "#ffffff"
                             font.family: Theme.fontFamily
                             font.pixelSize: 10
                             font.bold: true

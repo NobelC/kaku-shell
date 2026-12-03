@@ -140,7 +140,7 @@ PanelWindow {
 
                                 Text {
                                     text: toastItem.isCritical ? "NTF-99 // 警告 CRITICAL" : (toastItem.modelData.urgency === NotificationUrgency.Low ? "NTF-00 // 記録 LOW" : "NTF-01 // 通知 NOTIF")
-                                    color: Theme.bg
+                                    color: "#ffffff"
                                     font.family: Theme.cjkFont
                                     font.pixelSize: 10
                                     font.bold: true
@@ -152,7 +152,7 @@ PanelWindow {
 
                                 Text {
                                     text: toastItem.modelData.time
-                                    color: Theme.bg
+                                    color: "#ffffff"
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 10
                                     font.bold: true
@@ -160,7 +160,7 @@ PanelWindow {
 
                                 Text {
                                     text: "󰅖"
-                                    color: Theme.bg
+                                    color: Theme.textOnAccent
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 12
 
@@ -182,7 +182,7 @@ PanelWindow {
                             Text {
                                 Layout.fillWidth: true
                                 text: toastItem.modelData.appName.toUpperCase()
-                                color: toastItem.isCritical ? Theme.warn : Theme.accentSoft
+                                color: "#ffffff"
                                 font.family: Theme.fontFamily
                                 font.pixelSize: 10
                                 font.bold: true
@@ -194,7 +194,7 @@ PanelWindow {
                                 visible: text !== ""
                                 Layout.fillWidth: true
                                 text: toastItem.modelData.summary
-                                color: Theme.text
+                                color: "#ffffff"
                                 font.family: Theme.fontFamily
                                 font.pixelSize: 12
                                 font.bold: true
@@ -207,7 +207,7 @@ PanelWindow {
                                 visible: text !== ""
                                 Layout.fillWidth: true
                                 text: toastItem.modelData.body
-                                color: Theme.sub
+                                color: "#ffffff"
                                 font.family: Theme.fontFamily
                                 font.pixelSize: 11
                                 wrapMode: Text.Wrap

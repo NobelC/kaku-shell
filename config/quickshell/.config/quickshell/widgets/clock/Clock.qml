@@ -11,7 +11,7 @@ Item {
     readonly property var enLocale: Qt.locale("en_US")
     readonly property bool isActive: mouseArea.containsMouse || Niri.activeBarMenu === "dashboard"
     readonly property color activeColor: Theme.accent
-    readonly property color fgColor: isActive ? Theme.bg : Theme.text
+    readonly property color fgColor: "#ffffff"
 
     SystemClock {
         id: sysClock
@@ -24,7 +24,7 @@ Item {
         radius: Theme.radius
         color: "transparent"
         border.width: 1
-        border.color: root.activeColor
+        border.color: Theme.accentSoft
         opacity: root.isActive ? 1.0 : 0.65
 
         Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
@@ -42,7 +42,7 @@ Item {
         Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
         BarModuleHalftone {
-            dotColor: root.isActive ? Theme.bg : root.activeColor
+            dotColor: root.isActive ? "#ffffff" : root.activeColor
             dotAlpha: root.isActive ? 0.48 : 0.42
         }
     }

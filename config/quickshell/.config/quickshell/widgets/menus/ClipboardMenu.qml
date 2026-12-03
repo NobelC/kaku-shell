@@ -172,7 +172,7 @@ BarDrawer {
                         id: clpCodeLbl
                         anchors.centerIn: parent
                         text: "CLP-01"
-                        color: Theme.accent
+                        color: "#ffffff"
                         font.family: Theme.codeTagFont
                         font.pixelSize: Theme.codeTagSize
                         font.bold: true
@@ -187,7 +187,7 @@ BarDrawer {
                     Text {
                         Layout.fillWidth: true
                         text: "履歴 // CLIPBOARD"
-                        color: Theme.bg
+                        color: "#ffffff"
                         font.family: Theme.cjkFont
                         font.pixelSize: 12
                         font.bold: true
@@ -199,7 +199,7 @@ BarDrawer {
                     Text {
                         Layout.fillWidth: true
                         text: "[ " + String(root.filteredEntries.length).padStart(2, "0") + " ] ENTRIES  ·  ↵ COPY  ·  ESC CLOSE"
-                        color: Theme.bg
+                        color: "#ffffff"
                         opacity: 0.85
                         font.family: Theme.codeTagFont
                         font.pixelSize: 9
@@ -224,7 +224,7 @@ BarDrawer {
                         id: wipeTxt
                         anchors.centerIn: parent
                         text: "WIPE"
-                        color: wipeArea.containsMouse ? Theme.bg : Theme.warn
+                        color: "#ffffff"
                         font.family: Theme.codeTagFont
                         font.pixelSize: 9
                         font.bold: true
@@ -275,7 +275,7 @@ BarDrawer {
 
                 Text {
                     text: "❯"
-                    color: Theme.accent
+                    color: "#ffffff"
                     font.family: Theme.fontFamily
                     font.pixelSize: 13
                     font.bold: true
@@ -286,7 +286,7 @@ BarDrawer {
                     Layout.fillWidth: true
                     color: Theme.text
                     selectionColor: Theme.accent
-                    selectedTextColor: Theme.bg
+                    selectedTextColor: Theme.contrastOn(Theme.accent)
                     font.family: Theme.fontFamily
                     font.pixelSize: 12
                     clip: true
@@ -301,7 +301,7 @@ BarDrawer {
                         anchors.fill: parent
                         verticalAlignment: Text.AlignVCenter
                         text: "FILTER HISTORY..."
-                        color: Theme.muted
+                        color: "#ffffff"
                         font: searchInput.font
                         visible: searchInput.text.length === 0
                     }
@@ -351,7 +351,7 @@ BarDrawer {
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: "󰅌"
-                    color: Theme.muted
+                    color: "#ffffff"
                     font.family: Theme.fontFamily
                     font.pixelSize: 22
                 }
@@ -359,7 +359,7 @@ BarDrawer {
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: root.searchText.length > 0 ? "SYS-01 // 一致なし // NO MATCHES" : "SYS-01 // 履歴なし // CLIPBOARD EMPTY"
-                    color: Theme.text
+                    color: "#ffffff"
                     font.family: Theme.industrialFont
                     font.weight: Font.Black
                     font.capitalization: Font.AllUppercase
@@ -418,7 +418,7 @@ BarDrawer {
                     Text {
                         Layout.preferredWidth: 20
                         text: String(clipRow.index + 1).padStart(2, "0")
-                        color: clipRow.isSelected ? Theme.bg : Theme.muted
+                        color: "#ffffff"
                         font.family: Theme.fontFamily
                         font.pixelSize: 10
                         font.bold: true
@@ -457,7 +457,7 @@ BarDrawer {
                         Text {
                             Layout.fillWidth: true
                             text: clipRow.modelData.isImage ? "SYS-01 // 画像 // BITMAP" : clipRow.modelData.preview
-                            color: clipRow.isSelected ? Theme.bg : Theme.text
+                            color: "#ffffff"
                             font.family: Theme.codeTagFont
                             font.pixelSize: Theme.codeTagSize
                             font.bold: clipRow.isSelected || clipRow.modelData.isImage
@@ -468,7 +468,7 @@ BarDrawer {
                             visible: clipRow.modelData.isImage
                             Layout.fillWidth: true
                             text: clipRow.modelData.preview.replace("[[ binary data ", "").replace(" ]]", "").toUpperCase()
-                            color: clipRow.isSelected ? Theme.bg : Theme.sub
+                            color: "#ffffff"
                             opacity: clipRow.isSelected ? 0.85 : 1.0
                             font.family: Theme.fontFamily
                             font.pixelSize: 9
@@ -488,7 +488,7 @@ BarDrawer {
                         Text {
                             anchors.centerIn: parent
                             text: "✕"
-                            color: delArea.containsMouse ? Theme.bg : Theme.muted
+                            color: "#ffffff"
                             font.family: Theme.fontFamily
                             font.pixelSize: 10
                             font.bold: true

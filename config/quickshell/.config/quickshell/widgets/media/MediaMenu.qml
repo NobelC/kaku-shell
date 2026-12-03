@@ -46,7 +46,7 @@ BarDrawer {
         Text {
             anchors.centerIn: parent
             text: btn.glyph
-            color: btn.filled ? Theme.bg : (btnArea.containsMouse && btn.usable ? Theme.text : Theme.sub)
+            color: "#ffffff"
             font.family: Theme.fontFamily
             font.pixelSize: btn.filled ? 15 : 13
         }
@@ -138,7 +138,7 @@ BarDrawer {
                         id: medCodeLbl
                         anchors.centerIn: parent
                         text: "MED-01"
-                        color: Theme.accent
+                        color: "#ffffff"
                         font.family: Theme.codeTagFont
                         font.pixelSize: Theme.codeTagSize
                         font.bold: true
@@ -153,7 +153,7 @@ BarDrawer {
                     Text {
                         Layout.fillWidth: true
                         text: "音楽 // MEDIA PLAYER"
-                        color: Theme.bg
+                        color: "#ffffff"
                         font.family: Theme.cjkFont
                         font.pixelSize: 12
                         font.bold: true
@@ -167,7 +167,7 @@ BarDrawer {
                         text: root.hasPlayer
                             ? ("SOURCE // " + root.player.identity.toUpperCase())
                             : "SPOTIFY // SIMPMUSIC"
-                        color: Theme.bg
+                        color: "#ffffff"
                         opacity: 0.85
                         font.family: Theme.codeTagFont
                         font.pixelSize: 9
@@ -183,13 +183,13 @@ BarDrawer {
                     radius: Theme.radius
                     color: Theme.bg
                     border.width: 1
-                    border.color: Theme.bg
+                    border.color: Theme.contrastOn(Theme.accent)
 
                     Text {
                         id: medStateTxt
                         anchors.centerIn: parent
                         text: !root.hasPlayer ? "IDLE" : (root.player.isPlaying ? "PLAYING" : "PAUSED")
-                        color: (root.hasPlayer && root.player.isPlaying) ? Theme.accent : Theme.text
+                        color: "#ffffff"
                         font.family: Theme.codeTagFont
                         font.pixelSize: 9
                         font.bold: true
@@ -230,14 +230,14 @@ BarDrawer {
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: ""
-                    color: Theme.muted
+                    color: "#ffffff"
                     font.family: Theme.fontFamily
                     font.pixelSize: 28
                 }
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: "MED-01 // 再生停止 // NOTHING PLAYING"
-                    color: Theme.text
+                    color: "#ffffff"
                     font.family: Theme.industrialFont
                     font.weight: Font.Black
                     font.capitalization: Font.AllUppercase
@@ -247,7 +247,7 @@ BarDrawer {
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: "MED-01 // SPOTIFY // SIMPMUSIC"
-                    color: Theme.muted
+                    color: "#ffffff"
                     font.family: Theme.codeTagFont
                     font.pixelSize: Theme.codeTagSize
                     font.letterSpacing: Theme.trackingNormal
@@ -301,7 +301,7 @@ BarDrawer {
                         anchors.centerIn: parent
                         visible: art.status !== Image.Ready
                         text: ""
-                        color: Theme.muted
+                        color: "#ffffff"
                         font.family: Theme.fontFamily
                         font.pixelSize: 36
                     }
@@ -323,7 +323,7 @@ BarDrawer {
                         Layout.fillWidth: true
                         text: "音楽 // " + (root.hasPlayer ? root.player.identity.toUpperCase() : "PLAYER")
                         elide: Text.ElideRight
-                        color: Theme.accentSoft
+                        color: "#ffffff"
                         font.family: Theme.industrialFont
                         font.weight: Font.Black
                         font.capitalization: Font.AllUppercase
@@ -343,7 +343,7 @@ BarDrawer {
                             id: stateTxt
                             anchors.centerIn: parent
                             text: (root.hasPlayer && root.player.isPlaying) ? "PLAYING" : "PAUSED"
-                            color: (root.hasPlayer && root.player.isPlaying) ? Theme.bg : Theme.sub
+                            color: "#ffffff"
                             font.family: Theme.fontFamily
                             font.pixelSize: 9
                             font.bold: true
@@ -357,7 +357,7 @@ BarDrawer {
                     Layout.topMargin: 6
                     text: root.hasPlayer && root.player.trackTitle !== "" ? root.player.trackTitle : "UNKNOWN TITLE"
                     elide: Text.ElideRight
-                    color: Theme.text
+                    color: "#ffffff"
                     font.family: Theme.fontFamily
                     font.pixelSize: 16
                     font.bold: true
@@ -368,7 +368,7 @@ BarDrawer {
                     Layout.topMargin: 2
                     text: root.hasPlayer ? root.player.trackArtist : ""
                     elide: Text.ElideRight
-                    color: Theme.sub
+                    color: "#ffffff"
                     font.family: Theme.fontFamily
                     font.pixelSize: 12
                 }
@@ -382,7 +382,7 @@ BarDrawer {
 
                     Text {
                         text: root.fmt(root.pos)
-                        color: Theme.sub
+                        color: "#ffffff"
                         font.family: Theme.fontFamily
                         font.pixelSize: 10
                         font.bold: true
@@ -423,7 +423,7 @@ BarDrawer {
 
                     Text {
                         text: root.length > 0 ? root.fmt(root.length) : "--:--"
-                        color: Theme.muted
+                        color: "#ffffff"
                         font.family: Theme.fontFamily
                         font.pixelSize: 10
                     }

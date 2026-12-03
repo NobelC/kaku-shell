@@ -37,14 +37,14 @@ BarDrawer {
                 anchors.horizontalCenter: parent.horizontalCenter
                 visible: hint.hintIcon !== ""
                 text: hint.hintIcon
-                color: Theme.muted
+                color: "#ffffff"
                 font.family: Theme.fontFamily
                 font.pixelSize: 18
             }
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: hint.hintText
-                color: Theme.text
+                color: "#ffffff"
                 font.family: Theme.industrialFont
                 font.weight: Font.Black
                 font.capitalization: Font.AllUppercase
@@ -55,7 +55,7 @@ BarDrawer {
                 anchors.horizontalCenter: parent.horizontalCenter
                 visible: hint.hintSub !== ""
                 text: hint.hintSub
-                color: Theme.muted
+                color: "#ffffff"
                 font.family: Theme.fontFamily
                 font.pixelSize: 10
             }
@@ -169,7 +169,7 @@ BarDrawer {
                         id: codeLbl
                         anchors.centerIn: parent
                         text: "BT-01"
-                        color: Theme.accent
+                        color: "#ffffff"
                         font.family: Theme.codeTagFont
                         font.pixelSize: Theme.codeTagSize
                         font.bold: true
@@ -184,7 +184,7 @@ BarDrawer {
                     Text {
                         Layout.fillWidth: true
                         text: "接続 // BLUETOOTH"
-                        color: Theme.bg
+                        color: "#ffffff"
                         font.family: Theme.cjkFont
                         font.pixelSize: 12
                         font.bold: true
@@ -196,7 +196,7 @@ BarDrawer {
                     Text {
                         Layout.fillWidth: true
                         text: root.subtitle
-                        color: Theme.bg
+                        color: "#ffffff"
                         opacity: 0.85
                         font.family: Theme.codeTagFont
                         font.pixelSize: 9
@@ -217,7 +217,7 @@ BarDrawer {
                     Text {
                         anchors.centerIn: parent
                         text: ""
-                        color: tuiHover.containsMouse ? Theme.bg : Theme.text
+                        color: "#ffffff"
                         font.family: Theme.fontFamily
                         font.pixelSize: 12
                     }
@@ -303,7 +303,7 @@ BarDrawer {
                 text: root.devices.length > 0
                     ? "BTH-01 // 機器 // DEVICES [ " + String(root.devices.length).padStart(2, "0") + " ]"
                     : "DEVICES"
-                color: Theme.sub
+                color: "#ffffff"
                 font.family: Theme.fontFamily
                 font.pixelSize: 10
                 font.bold: true
@@ -324,7 +324,7 @@ BarDrawer {
                     id: scanText
                     anchors.centerIn: parent
                     text: root.scanning ? "STOP" : "SCAN"
-                    color: root.scanning ? Theme.bg : Theme.text
+                    color: "#ffffff"
                     font.family: Theme.fontFamily
                     font.pixelSize: 9
                     font.bold: true
@@ -393,7 +393,7 @@ BarDrawer {
                     Text {
                         anchors.centerIn: parent
                         text: root.glyphFor(row.dev)
-                        color: row.dev.connected ? Theme.bg : Theme.sub
+                        color: "#ffffff"
                         font.family: Theme.fontFamily
                         font.pixelSize: 13
                     }
@@ -411,7 +411,7 @@ BarDrawer {
                         width: parent.width
                         elide: Text.ElideRight
                         text: root.deviceName(row.dev)
-                        color: row.dev.connected ? Theme.text : Theme.sub
+                        color: "#ffffff"
                         font.family: Theme.fontFamily
                         font.pixelSize: 11
                         font.bold: row.dev.connected
@@ -422,7 +422,7 @@ BarDrawer {
 
                         Text {
                             text: row.dev.connected ? "CONNECTED" : (row.dev.paired ? "PAIRED" : "AVAILABLE")
-                            color: row.dev.connected ? Theme.accentSoft : Theme.muted
+                            color: "#ffffff"
                             font.family: Theme.fontFamily
                             font.pixelSize: 9
                             font.bold: row.dev.connected
@@ -455,7 +455,7 @@ BarDrawer {
 
                             Text {
                                 text: Math.round(row.dev.battery * 100) + "%"
-                                color: row.lowBattery ? Theme.warn : Theme.muted
+                                color: "#ffffff"
                                 font.family: Theme.fontFamily
                                 font.pixelSize: 9
                                 font.bold: true
@@ -486,7 +486,7 @@ BarDrawer {
                     Text {
                         anchors.centerIn: parent
                         text: row.dev.connected ? "DISCONNECT" : (row.dev.paired ? "CONNECT" : "PAIR")
-                        color: actionArea.containsMouse ? Theme.bg : Theme.text
+                        color: "#ffffff"
                         font.family: Theme.fontFamily
                         font.pixelSize: 9
                         font.bold: true

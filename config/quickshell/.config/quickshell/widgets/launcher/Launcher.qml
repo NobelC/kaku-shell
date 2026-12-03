@@ -738,7 +738,7 @@ PanelWindow {
                                 text: launcherWindow.effectiveRootMode
                                     ? "LCH-01 // 権限 // ROOT LAUNCH"
                                     : (launcherWindow.showCalc ? "LCH-01 // 計算 // CALC + LAUNCH" : "LCH-01 // 起動 // LAUNCH")
-                                color: Theme.bg
+                                color: "#ffffff"
                                 font.family: Theme.cjkFont
                                 font.pixelSize: 11
                                 font.bold: true
@@ -752,7 +752,7 @@ PanelWindow {
                                 text: launcherWindow.effectiveRootMode
                                     ? "PKEXEC"
                                     : ("[ " + String(launcherWindow.visibleRowCount).padStart(2, "0") + " ]")
-                                color: Theme.bg
+                                color: "#ffffff"
                                 font.family: Theme.fontFamily
                                 font.pixelSize: 10
                                 font.bold: true
@@ -785,7 +785,7 @@ PanelWindow {
 
                                 Text {
                                     text: "⚠ ELEVATED ROOT EXECUTION  ·  ↵ CONFIRM  ·  ESC CANCEL"
-                                    color: Theme.warn
+                                    color: "#ffffff"
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 9
                                     font.bold: true
@@ -812,7 +812,7 @@ PanelWindow {
 
                                 Text {
                                     text: "󰃬"
-                                    color: calcArea.containsMouse ? Theme.bg : Theme.info
+                                    color: "#ffffff"
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 18
                                 }
@@ -820,7 +820,7 @@ PanelWindow {
                                 Text {
                                     Layout.fillWidth: true
                                     text: "= " + launcherWindow.calcResult
-                                    color: calcArea.containsMouse ? Theme.bg : Theme.text
+                                    color: "#ffffff"
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 15
                                     font.bold: true
@@ -829,7 +829,7 @@ PanelWindow {
 
                                 Text {
                                     text: "[ ↵ COPY ]"
-                                    color: calcArea.containsMouse ? Theme.bg : Theme.info
+                                    color: "#ffffff"
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 10
                                     font.bold: true
@@ -952,7 +952,7 @@ PanelWindow {
                                                 anchors.centerIn: parent
                                                 visible: !appIconImg.visible
                                                 text: "󰣆"
-                                                color: appDelegate.isSelected ? Theme.bg : Theme.accentSoft
+                                                color: "#ffffff"
                                                 font.family: Theme.fontFamily
                                                 font.pixelSize: 18
                                             }
@@ -965,7 +965,7 @@ PanelWindow {
                                             Text {
                                                 Layout.fillWidth: true
                                                 text: appDelegate.modelData.name || "Application"
-                                                color: appDelegate.isSelected ? Theme.bg : Theme.text
+                                                color: "#ffffff"
                                                 font.family: Theme.fontFamily
                                                 font.pixelSize: 12
                                                 font.bold: true
@@ -976,7 +976,7 @@ PanelWindow {
                                                 Layout.fillWidth: true
                                                 visible: text.length > 0
                                                 text: appDelegate.modelData.genericName || appDelegate.modelData.comment || ""
-                                                color: appDelegate.isSelected ? Theme.bg : Theme.sub
+                                                color: "#ffffff"
                                                 opacity: appDelegate.isSelected ? 0.8 : 1.0
                                                 font.family: Theme.fontFamily
                                                 font.pixelSize: 10
@@ -987,7 +987,7 @@ PanelWindow {
                                         Text {
                                             visible: appDelegate.isSelected
                                             text: launcherWindow.effectiveRootMode ? "[ ROOT ↵ ]" : "[ ↵ ]"
-                                            color: Theme.bg
+                                            color: "#ffffff"
                                             font.family: Theme.fontFamily
                                             font.pixelSize: 10
                                             font.bold: true
@@ -1029,7 +1029,7 @@ PanelWindow {
 
                                 Text {
                                     text: launcherWindow.effectiveRootMode ? "#" : "❯"
-                                    color: dockContainer.activeAccent
+                                    color: "#ffffff"
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 14
                                     font.bold: true
@@ -1061,7 +1061,7 @@ PanelWindow {
                                     Layout.fillWidth: true
                                     color: Theme.text
                                     selectionColor: dockContainer.activeAccent
-                                    selectedTextColor: Theme.bg
+                                    selectedTextColor: Theme.textOnAccent
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 13
                                     clip: true
@@ -1073,7 +1073,7 @@ PanelWindow {
                                         anchors.fill: parent
                                         verticalAlignment: Text.AlignVCenter
                                         text: "SEARCH APPS · CALC · SUDO · ⇧↵ ROOT"
-                                        color: Theme.muted
+                                        color: "#ffffff"
                                         font: searchInput.font
                                         visible: searchInput.text.length === 0
                                     }
@@ -1181,7 +1181,7 @@ PanelWindow {
                         Text {
                             Layout.fillWidth: true
                             text: ("LIVE // " + (launcherWindow.hoveredAppName || (launcherWindow.hoveredToplevel ? launcherWindow.hoveredToplevel.appId : ""))).toUpperCase()
-                            color: Theme.text
+                            color: "#ffffff"
                             font.family: Theme.fontFamily
                             font.pixelSize: 10
                             font.bold: true
@@ -1239,7 +1239,7 @@ PanelWindow {
                         anchors.rightMargin: 8
                         verticalAlignment: Text.AlignVCenter
                         text: launcherWindow.hoveredToplevel ? (launcherWindow.hoveredToplevel.title || "") : ""
-                        color: Theme.sub
+                        color: "#ffffff"
                         font.family: Theme.fontFamily
                         font.pixelSize: 9
                         elide: Text.ElideRight

@@ -35,29 +35,31 @@ Row {
                 NumberAnimation { duration: Theme.animMedium; easing.type: Theme.easeSmooth }
             }
 
+            // Outer 1px frame matching inner solid tone (Theme.card) when occupied
             Rectangle {
                 anchors.fill: parent
                 radius: Theme.radius
                 color: "transparent"
                 border.width: 1
-                border.color: Theme.accent
-                opacity: block.isActive ? 1.0 : (wsHover.containsMouse ? 0.55 : 0.0)
+                border.color: block.isActive ? Theme.accentSoft : Theme.card
+                opacity: (block.isActive || block.hasWindows) ? 1.0 : (wsHover.containsMouse ? 0.55 : 0.0)
 
                 Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
+                Behavior on border.color { ColorAnimation { duration: Theme.animMedium } }
             }
 
+            // Inner solid square (no extra border) when active or occupied
             Rectangle {
                 anchors.fill: parent
                 anchors.margins: 3
                 radius: Theme.radius
                 color: block.isActive
-                    ? Theme.accent
-                    : (block.hasWindows ? Theme.sub : "transparent")
-                border.width: block.isActive ? 0 : Theme.borderWidth
-                border.color: block.hasWindows ? Theme.sub : Theme.border
+                    ? Theme.accentSoft
+                    : (block.hasWindows ? Theme.card : "transparent")
+                border.width: (block.isActive || block.hasWindows) ? 0 : Theme.borderWidth
+                border.color: Theme.border
 
                 Behavior on color { ColorAnimation { duration: Theme.animMedium } }
-                Behavior on border.color { ColorAnimation { duration: Theme.animMedium } }
             }
 
             MouseArea {

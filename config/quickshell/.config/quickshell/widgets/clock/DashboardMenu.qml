@@ -52,7 +52,7 @@ BarDrawer {
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             text: resBar.glyph
-            color: Theme.sub
+            color: "#ffffff"
             font.family: Theme.fontFamily
             font.pixelSize: 12
         }
@@ -60,7 +60,7 @@ BarDrawer {
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             text: Math.round(resBar.value * 100) + "%"
-            color: Theme.text
+            color: "#ffffff"
             font.family: Theme.fontFamily
             font.pixelSize: 10
             font.bold: true
@@ -79,13 +79,13 @@ BarDrawer {
 
             Text {
                 text: glyph
-                color: Theme.accent
+                color: "#ffffff"
                 font.family: Theme.fontFamily
                 font.pixelSize: 10
             }
             Text {
                 text: label.toUpperCase()
-                color: Theme.muted
+                color: "#ffffff"
                 font.family: Theme.fontFamily
                 font.pixelSize: 9
                 font.bold: true
@@ -97,7 +97,7 @@ BarDrawer {
             width: parent.width
             text: value !== "" ? value : "--"
             elide: Text.ElideRight
-            color: Theme.text
+            color: "#ffffff"
             font.family: Theme.fontFamily
             font.pixelSize: 11
             font.bold: true
@@ -199,7 +199,7 @@ BarDrawer {
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: "時刻"
-                            color: Theme.bg
+                            color: "#ffffff"
                             font.family: Theme.cjkFont
                             font.pixelSize: 10
                             font.bold: true
@@ -207,7 +207,7 @@ BarDrawer {
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: "//"
-                            color: Theme.bg
+                            color: "#ffffff"
                             opacity: 0.7
                             font.family: Theme.fontFamily
                             font.pixelSize: 10
@@ -216,7 +216,7 @@ BarDrawer {
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: "TIME"
-                            color: Theme.bg
+                            color: "#ffffff"
                             font.family: Theme.displayFont
                             font.pixelSize: 12
                             font.bold: false
@@ -275,7 +275,7 @@ BarDrawer {
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: root.weekdays[(clock.date.getDay() + 6) % 7] + " // " + String(clock.date.getDate()).padStart(2, "0") + " " + root.months[clock.date.getMonth()].slice(0, 3)
-                            color: Theme.sub
+                            color: "#ffffff"
                             font.family: Theme.fontFamily
                             font.pixelSize: 10
                             font.bold: true
@@ -287,7 +287,7 @@ BarDrawer {
                             text: root.daysLeft === 0
                                 ? "FINAL DAY"
                                 : "D-" + String(root.daysLeft).padStart(3, "0") + " // " + clock.date.getFullYear()
-                            color: Theme.muted
+                            color: "#ffffff"
                             font.family: Theme.displayFont
                             font.pixelSize: 16
                             font.letterSpacing: Theme.trackingNormal
@@ -328,7 +328,7 @@ BarDrawer {
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: "資源"
-                            color: Theme.sub
+                            color: "#ffffff"
                             font.family: Theme.cjkFont
                             font.pixelSize: 10
                             font.bold: true
@@ -336,7 +336,7 @@ BarDrawer {
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: "//"
-                            color: Theme.muted
+                            color: "#ffffff"
                             font.family: Theme.fontFamily
                             font.pixelSize: 10
                             font.bold: true
@@ -344,7 +344,7 @@ BarDrawer {
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: "SYS"
-                            color: Theme.text
+                            color: "#ffffff"
                             font.family: Theme.displayFont
                             font.pixelSize: 12
                             font.bold: false
@@ -458,7 +458,7 @@ BarDrawer {
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: "暦"
-                                    color: Theme.accent
+                                    color: "#ffffff"
                                     font.family: Theme.cjkFont
                                     font.pixelSize: 11
                                     font.bold: true
@@ -466,7 +466,7 @@ BarDrawer {
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: "//"
-                                    color: Theme.muted
+                                    color: "#ffffff"
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 10
                                     font.bold: true
@@ -474,7 +474,7 @@ BarDrawer {
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: root.months[cal.view.getMonth()].slice(0, 3) + " " + cal.view.getFullYear()
-                                    color: Theme.text
+                                    color: "#ffffff"
                                     font.family: Theme.displayFont
                                     font.pixelSize: 13
                                     font.bold: false
@@ -510,7 +510,7 @@ BarDrawer {
                                 Text {
                                     anchors.centerIn: parent
                                     text: navBtn.modelData.glyph
-                                    color: navArea.containsMouse ? Theme.bg : Theme.text
+                                    color: "#ffffff"
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 10
                                 }
@@ -556,7 +556,7 @@ BarDrawer {
                                 horizontalAlignment: Text.AlignHCenter
                                 verticalAlignment: Text.AlignVCenter
                                 text: modelData
-                                color: Theme.accentSoft
+                                color: "#ffffff"
                                 font.family: Theme.fontFamily
                                 font.pixelSize: 10
                                 font.bold: true
@@ -587,9 +587,7 @@ BarDrawer {
                                 Text {
                                     anchors.centerIn: parent
                                     text: String(dayCell.modelData.day).padStart(2, "0")
-                                    color: dayCell.modelData.today
-                                        ? Theme.bg
-                                        : (dayCell.modelData.other ? Theme.muted : Theme.text)
+                                    color: "#ffffff"
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 11
                                     font.bold: dayCell.modelData.today
@@ -632,7 +630,7 @@ BarDrawer {
 
                         Text {
                             text: "\uf303"
-                            color: Theme.accent
+                            color: "#ffffff"
                             font.family: Theme.fontFamily
                             font.pixelSize: 15
                         }
@@ -640,7 +638,7 @@ BarDrawer {
                         Text {
                             Layout.fillWidth: true
                             text: "端末 // " + (SystemStats.userName !== "" ? (SystemStats.userName + "@" + SystemStats.hostName).toUpperCase() : "HOST")
-                            color: Theme.text
+                            color: "#ffffff"
                             font.family: Theme.cjkFont
                             font.pixelSize: 11
                             font.bold: true
@@ -673,7 +671,7 @@ BarDrawer {
                         Text {
                             Layout.fillWidth: true
                             text: SystemStats.osName.toUpperCase()
-                            color: Theme.sub
+                            color: "#ffffff"
                             font.family: Theme.fontFamily
                             font.pixelSize: 10
                             font.letterSpacing: Theme.trackingNormal
@@ -690,7 +688,7 @@ BarDrawer {
 
                     Text {
                         visible: false
-                        color: Theme.sub
+                        color: "#ffffff"
                         font.family: Theme.fontFamily
                         font.pixelSize: 10
                         font.letterSpacing: Theme.trackingNormal
@@ -768,7 +766,7 @@ BarDrawer {
 
                         Text {
                             text: "CLK-01 // 電源 // LID POLICY"
-                            color: Theme.muted
+                            color: "#ffffff"
                             font.family: Theme.codeTagFont
                             font.pixelSize: Theme.codeTagSize
                             font.bold: true
@@ -812,14 +810,14 @@ BarDrawer {
                                         Text {
                                             anchors.verticalCenter: parent.verticalCenter
                                             text: lidBtn.modelData.glyph
-                                            color: lidBtn.selected ? Theme.bg : Theme.accentSoft
+                                            color: "#ffffff"
                                             font.family: Theme.fontFamily
                                             font.pixelSize: 11
                                         }
                                         Text {
                                             anchors.verticalCenter: parent.verticalCenter
                                             text: lidBtn.modelData.label
-                                            color: lidBtn.selected ? Theme.bg : Theme.text
+                                            color: "#ffffff"
                                             font.family: Theme.fontFamily
                                             font.pixelSize: 9
                                             font.bold: true
@@ -878,7 +876,7 @@ BarDrawer {
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: "天気"
-                                color: Theme.bg
+                                color: "#ffffff"
                                 font.family: Theme.cjkFont
                                 font.pixelSize: 10
                                 font.bold: true
@@ -886,7 +884,7 @@ BarDrawer {
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: "//"
-                                color: Theme.bg
+                                color: "#ffffff"
                                 opacity: 0.7
                                 font.family: Theme.fontFamily
                                 font.pixelSize: 9
@@ -895,7 +893,7 @@ BarDrawer {
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: "METEO"
-                                color: Theme.bg
+                                color: "#ffffff"
                                 font.family: Theme.displayFont
                                 font.pixelSize: 12
                                 font.bold: false
@@ -906,7 +904,7 @@ BarDrawer {
                             id: weatherGlyph
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: Weather.glyph
-                            color: Theme.bg
+                            color: Theme.contrastOn(Theme.accent)
                             font.family: Theme.fontFamily
                             font.pixelSize: 24
                             transformOrigin: Item.Center
@@ -943,7 +941,7 @@ BarDrawer {
 
                     Text {
                         text: Weather.loaded ? (Math.round(Weather.temp) + "°C") : "--°"
-                        color: Theme.text
+                        color: "#ffffff"
                         font.family: Theme.displayFont
                         font.pixelSize: 40
                         font.letterSpacing: Theme.trackingWide
@@ -959,7 +957,7 @@ BarDrawer {
                             text: Weather.loading && !Weather.loaded
                                 ? "SYNCING OPEN-METEO..."
                                 : (Weather.condition + "  ·  " + Weather.locationLabel)
-                            color: Theme.text
+                            color: "#ffffff"
                             font.family: Theme.displayFont
                             font.pixelSize: 16
                             font.bold: false
@@ -972,7 +970,7 @@ BarDrawer {
                             text: Weather.loaded
                                 ? ("FEELS " + Math.round(Weather.feelsLike) + "°  //  H " + Math.round(Weather.tempMax) + "° · L " + Math.round(Weather.tempMin) + "°")
                                 : (Weather.errorMsg !== "" ? ("STATUS // " + Weather.errorMsg) : "AWAITING TELEMETRY")
-                            color: Theme.sub
+                            color: "#ffffff"
                             font.family: Theme.fontFamily
                             font.pixelSize: 9
                             font.letterSpacing: Theme.trackingTight
@@ -988,7 +986,7 @@ BarDrawer {
                             spacing: 1
                             Text {
                                 text: "HUM"
-                                color: Theme.muted
+                                color: "#ffffff"
                                 font.family: Theme.fontFamily
                                 font.pixelSize: 8
                                 font.bold: true
@@ -996,7 +994,7 @@ BarDrawer {
                             }
                             Text {
                                 text: Weather.loaded ? (Weather.humidity + "%") : "--"
-                                color: Theme.info
+                                color: "#ffffff"
                                 font.family: Theme.fontFamily
                                 font.pixelSize: 11
                                 font.bold: true
@@ -1007,7 +1005,7 @@ BarDrawer {
                             spacing: 1
                             Text {
                                 text: "WIND"
-                                color: Theme.muted
+                                color: "#ffffff"
                                 font.family: Theme.fontFamily
                                 font.pixelSize: 8
                                 font.bold: true
@@ -1015,7 +1013,7 @@ BarDrawer {
                             }
                             Text {
                                 text: Weather.loaded ? (Math.round(Weather.windSpeed) + " KM/H") : "--"
-                                color: Theme.text
+                                color: "#ffffff"
                                 font.family: Theme.fontFamily
                                 font.pixelSize: 11
                                 font.bold: true
@@ -1042,7 +1040,7 @@ BarDrawer {
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: Weather.loading ? "󰑐 ..." : "󰑐 SYNC"
-                                color: weatherHover.containsMouse ? Theme.bg : Theme.text
+                                color: "#ffffff"
                                 font.family: Theme.fontFamily
                                 font.pixelSize: 9
                                 font.bold: true
@@ -1050,7 +1048,7 @@ BarDrawer {
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: Weather.updatedAt !== "" ? Weather.updatedAt : "--:--"
-                                color: weatherHover.containsMouse ? Theme.bg : Theme.muted
+                                color: "#ffffff"
                                 font.family: Theme.fontFamily
                                 font.pixelSize: 8
                             }

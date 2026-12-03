@@ -31,8 +31,11 @@ PanelWindow {
         right: true
     }
 
+    // Keep drawer window clear of left and right outer screen frame borders
     margins {
         top: drawerWindow.flushHeader ? (Theme.barHeight - Theme.borderWidth) : Theme.barHeight
+        left: Theme.borderWidth
+        right: Theme.borderWidth
     }
 
     color: "transparent"
@@ -118,11 +121,12 @@ PanelWindow {
                     easing.type: drawerWindow.isOpen ? Easing.OutExpo : Easing.InCubic
                 }
             }
+            // Update seam gap on state and horizontal geometry changes instead of every height tick
             function syncSeamGap() {
-                if (drawerWindow.isOpen || height > 0.5) {
+                if (drawerWindow.isOpen) {
                     Niri.activeBarDrawerScreen = (drawerWindow.screen && drawerWindow.screen.name) ? drawerWindow.screen.name : "";
-                    Niri.activeBarDrawerX = drawerContainer.x + Theme.borderWidth;
-                    Niri.activeBarDrawerWidth = drawerWindow.effectiveWidth - (Theme.borderWidth * 2);
+                    Niri.activeBarDrawerX = Theme.borderWidth + drawerContainer.x + Theme.borderWidth;
+                    Niri.activeBarDrawerWidth = Math.max(0, drawerWindow.effectiveWidth - (Theme.borderWidth * 2));
                 } else if (Niri.activeBarMenu === "") {
                     Niri.activeBarDrawerWidth = 0;
                     Niri.activeBarDrawerScreen = (drawerWindow.screen && drawerWindow.screen.name) ? drawerWindow.screen.name : "";
@@ -131,7 +135,12 @@ PanelWindow {
 
             onXChanged: syncSeamGap()
             onWidthChanged: syncSeamGap()
-            onHeightChanged: syncSeamGap()
+            Connections {
+                target: drawerWindow
+                function onIsOpenChanged() {
+                    drawerContainer.syncSeamGap();
+                }
+            }
 
             // Hard offset shadow
             Rectangle {
@@ -140,7 +149,7 @@ PanelWindow {
                 width: drawerWindow.effectiveWidth
                 height: Math.max(0, drawerContainer.height - drawerWindow.shadowSize)
                 radius: Theme.radius
-                color: Theme.accent
+                color: Theme.wallpaperText
             }
 
             // Drawer surface without top border so it merges with the bar

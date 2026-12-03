@@ -40,7 +40,7 @@ BarDrawer {
                         id: dspCodeLbl
                         anchors.centerIn: parent
                         text: "DSP-01"
-                        color: Theme.accent
+                        color: "#ffffff"
                         font.family: Theme.codeTagFont
                         font.pixelSize: Theme.codeTagSize
                         font.bold: true
@@ -55,7 +55,7 @@ BarDrawer {
                     Text {
                         Layout.fillWidth: true
                         text: "表示 // DISPLAY"
-                        color: Theme.bg
+                        color: "#ffffff"
                         font.family: Theme.cjkFont
                         font.pixelSize: 12
                         font.bold: true
@@ -68,7 +68,7 @@ BarDrawer {
                         Layout.fillWidth: true
                         text: "[ " + String(Displays.count).padStart(2, "0") + " ] "
                             + (Displays.count === 1 ? "MONITOR CONNECTED" : "MONITORS CONNECTED")
-                        color: Theme.bg
+                        color: "#ffffff"
                         opacity: 0.85
                         font.family: Theme.codeTagFont
                         font.pixelSize: 9
@@ -89,7 +89,7 @@ BarDrawer {
                     Text {
                         anchors.centerIn: parent
                         text: ""
-                        color: studioHdrHover.containsMouse ? Theme.bg : Theme.text
+                        color: "#ffffff"
                         font.family: Theme.fontFamily
                         font.pixelSize: 12
                     }
@@ -173,7 +173,7 @@ BarDrawer {
                             Text {
                                 Layout.fillWidth: true
                                 text: (outCard.modelData.name + (outCard.modelData.model !== "" ? " // " + outCard.modelData.model : "")).toUpperCase()
-                                color: Theme.text
+                                color: "#ffffff"
                                 font.family: Theme.fontFamily
                                 font.pixelSize: 11
                                 font.bold: true
@@ -199,9 +199,7 @@ BarDrawer {
                                     text: outCard.isPrim
                                         ? "PRIMARY"
                                         : (outCard.modelData.workMode || "extend").toUpperCase()
-                                    color: (outCard.isPrim || outCard.modelData.workMode === "individual")
-                                        ? Theme.bg
-                                        : Theme.sub
+                                    color: "#ffffff"
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 8
                                     font.bold: true
@@ -215,7 +213,7 @@ BarDrawer {
                             text: (outCard.modelData.currentMode || (outCard.modelData.width + "x" + outCard.modelData.height))
                                 + "  ·  SCALE " + Number(outCard.modelData.scale || 1.0).toFixed(2) + "x"
                                 + (outCard.modelData.hasSaved ? "  ·  SAVED" : "")
-                            color: Theme.sub
+                            color: "#ffffff"
                             font.family: Theme.fontFamily
                             font.pixelSize: 9
                             font.letterSpacing: Theme.trackingTight
@@ -238,7 +236,7 @@ BarDrawer {
                         Text {
                             anchors.centerIn: parent
                             text: ""
-                            color: gearArea.containsMouse ? Theme.bg : Theme.text
+                            color: "#ffffff"
                             font.family: Theme.fontFamily
                             font.pixelSize: 14
                         }

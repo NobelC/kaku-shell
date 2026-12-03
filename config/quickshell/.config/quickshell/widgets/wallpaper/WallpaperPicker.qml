@@ -484,7 +484,7 @@ PanelWindow {
 
                             Text {
                                 text: "壁紙 // WALLPAPER"
-                                color: Theme.text
+                                color: "#ffffff"
                                 font.family: Theme.industrialFont || Theme.fontFamily
                                 font.weight: Font.Black
                                 font.capitalization: Font.AllUppercase
@@ -507,7 +507,7 @@ PanelWindow {
 
                             Text {
                                 text: "·  ← → BROWSE  ·  ↵ APPLY  ·  ESC CLOSE"
-                                color: Theme.muted
+                                color: "#ffffff"
                                 font.family: Theme.fontFamily
                                 font.pixelSize: 10
                                 font.letterSpacing: Theme.trackingNormal
@@ -532,7 +532,7 @@ PanelWindow {
                             anchors.centerIn: parent
                             visible: pickerWindow.wallpapers.length === 0
                             text: "NO WALLPAPERS FOUND IN ~/Pictures/Wallpapers"
-                            color: Theme.muted
+                            color: "#ffffff"
                             font.family: Theme.fontFamily
                             font.pixelSize: 12
                             font.letterSpacing: Theme.trackingNormal
@@ -667,7 +667,7 @@ PanelWindow {
                                             id: activeLbl
                                             anchors.centerIn: parent
                                             text: "ACTIVE"
-                                            color: Theme.accent
+                                            color: "#ffffff"
                                             font.family: Theme.industrialFont || Theme.fontFamily
                                             font.weight: Font.Black
                                             font.pixelSize: 8
@@ -731,7 +731,7 @@ PanelWindow {
 
                             Text {
                                 text: "配色 // PALETTE PREVIEW"
-                                color: Theme.muted
+                                color: "#ffffff"
                                 font.family: Theme.industrialFont || Theme.fontFamily
                                 font.weight: Font.Black
                                 font.pixelSize: 9
@@ -760,7 +760,7 @@ PanelWindow {
                             Text {
                                 visible: pickerWindow.wallpapers.length > 0
                                 text: pickerWindow.fileNameOf(pickerWindow.wallpapers[pickerWindow.currentIndex]).toUpperCase()
-                                color: Theme.sub
+                                color: "#ffffff"
                                 font.family: Theme.fontFamily
                                 font.pixelSize: 9
                                 font.letterSpacing: Theme.trackingTight

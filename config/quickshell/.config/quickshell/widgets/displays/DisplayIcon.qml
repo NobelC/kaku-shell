@@ -22,7 +22,7 @@ Item {
         radius: Theme.radius
         color: "transparent"
         border.width: 1
-        border.color: Theme.accent
+        border.color: Theme.accentSoft
         opacity: root.isActive ? 1.0 : 0.0
 
         Behavior on opacity { NumberAnimation { duration: Theme.animFast } }

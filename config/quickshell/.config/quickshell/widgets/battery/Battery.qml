@@ -47,7 +47,7 @@ Item {
         radius: Theme.radius
         color: "transparent"
         border.width: 1
-        border.color: root.activeColor
+        border.color: Theme.accentSoft
         opacity: root.isActive ? 1.0 : 0.65
 
         Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
@@ -65,7 +65,7 @@ Item {
         Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
         BarModuleHalftone {
-            dotColor: root.isActive ? Theme.bg : root.activeColor
+            dotColor: root.isActive ? Theme.textOnAccent : root.activeColor
             dotAlpha: root.isActive ? 0.48 : 0.42
             fadeRatio: 0.85
         }
@@ -79,7 +79,7 @@ Item {
         // Battery glyph
         Text {
             text: root.batteryIcon()
-            color: root.isActive ? Theme.bg : (Battery.capacity <= 30 && !Battery.charging && !Battery.full ? root.activeColor : Theme.accentSoft)
+            color: root.isActive ? Theme.textOnAccent : (Battery.capacity <= 30 && !Battery.charging && !Battery.full ? root.activeColor : Theme.accentSoft)
             font.family: Theme.fontFamily
             font.pixelSize: 12
 
@@ -90,14 +90,14 @@ Item {
         Rectangle {
             Layout.preferredWidth: 1
             Layout.preferredHeight: 10
-            color: root.isActive ? Theme.bg : Theme.border
+            color: root.isActive ? Theme.textOnAccent : Theme.border
             opacity: 0.75
         }
 
         // Charge percentage
         Text {
             text: Battery.capacity + "%"
-            color: root.isActive ? Theme.bg : root.activeColor
+            color: root.isActive ? Theme.textOnAccent : "#ffffff"
             font.family: Theme.fontFamily
             font.pixelSize: 9
             font.bold: true

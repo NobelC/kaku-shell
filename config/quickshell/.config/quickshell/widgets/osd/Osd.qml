@@ -253,7 +253,7 @@ PanelWindow {
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: osdWindow.osdIcon()
-                            color: Theme.bg
+                            color: "#ffffff"
                             font.family: Theme.fontFamily
                             font.pixelSize: 13
                         }
@@ -261,7 +261,7 @@ PanelWindow {
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: osdWindow.osdJpTag()
-                            color: Theme.bg
+                            color: "#ffffff"
                             font.family: Theme.cjkFont
                             font.pixelSize: 10
                             font.bold: true
@@ -299,9 +299,7 @@ PanelWindow {
                     horizontalAlignment: osdWindow.isBarMode ? Text.AlignRight : Text.AlignLeft
                     elide: Text.ElideRight
                     text: osdWindow.osdLabelText()
-                    color: (osdWindow.isMuted || (osdWindow.mode === "privacy" && Privacy.active) || (osdWindow.mode === "capslock" && CapsLock.active))
-                        ? Theme.warn
-                        : Theme.text
+                    color: "#ffffff"
                     font.family: Theme.fontFamily
                     font.pixelSize: 11
                     font.bold: true

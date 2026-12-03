@@ -38,14 +38,14 @@ BarDrawer {
                 anchors.horizontalCenter: parent.horizontalCenter
                 visible: hint.hintIcon !== ""
                 text: hint.hintIcon
-                color: Theme.muted
+                color: "#ffffff"
                 font.family: Theme.fontFamily
                 font.pixelSize: 18
             }
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: hint.hintText
-                color: Theme.text
+                color: "#ffffff"
                 font.family: Theme.industrialFont
                 font.weight: Font.Black
                 font.capitalization: Font.AllUppercase
@@ -56,7 +56,7 @@ BarDrawer {
                 anchors.horizontalCenter: parent.horizontalCenter
                 visible: hint.hintSub !== ""
                 text: hint.hintSub
-                color: Theme.muted
+                color: "#ffffff"
                 font.family: Theme.fontFamily
                 font.pixelSize: 10
             }
@@ -251,7 +251,7 @@ BarDrawer {
                         id: codeLbl
                         anchors.centerIn: parent
                         text: "NET-01"
-                        color: Theme.accent
+                        color: "#ffffff"
                         font.family: Theme.codeTagFont
                         font.pixelSize: Theme.codeTagSize
                         font.bold: true
@@ -266,7 +266,7 @@ BarDrawer {
                     Text {
                         Layout.fillWidth: true
                         text: "無線 // WIFI"
-                        color: Theme.bg
+                        color: "#ffffff"
                         font.family: Theme.cjkFont
                         font.pixelSize: 12
                         font.bold: true
@@ -283,7 +283,7 @@ BarDrawer {
                             if (root.current) return root.current.name.toUpperCase();
                             return root.networks.length > 0 ? "NOT CONNECTED" : "SCANNING...";
                         }
-                        color: Theme.bg
+                        color: Theme.contrastOn(Theme.accent)
                         opacity: 0.85
                         font.family: Theme.codeTagFont
                         font.pixelSize: 9
@@ -304,7 +304,7 @@ BarDrawer {
                     Text {
                         anchors.centerIn: parent
                         text: ""
-                        color: tuiHover.containsMouse ? Theme.bg : Theme.text
+                        color: "#ffffff"
                         font.family: Theme.fontFamily
                         font.pixelSize: 12
                     }
@@ -380,7 +380,7 @@ BarDrawer {
             Text {
                 anchors.centerIn: parent
                 text: "NET-01 // 認証 // PORTAL SIGN IN"
-                color: Theme.bg
+                color: "#ffffff"
                 font.family: Theme.codeTagFont
                 font.pixelSize: Theme.codeTagSize
                 font.bold: true
@@ -458,7 +458,7 @@ BarDrawer {
                         Text {
                             Layout.fillWidth: true
                             text: root.current ? root.current.name : ""
-                            color: Theme.text
+                            color: "#ffffff"
                             font.family: Theme.fontFamily
                             font.pixelSize: 12
                             font.bold: true
@@ -469,7 +469,7 @@ BarDrawer {
                             text: root.current
                                 ? "LINK // " + root.quality(root.current.signalStrength) + " " + root.pct(root.current.signalStrength) + "%"
                                 : ""
-                            color: (root.current && root.current.signalStrength < 0.4) ? Theme.accentWarn2 : Theme.sub
+                            color: "#ffffff"
                             font.family: Theme.codeTagFont
                             font.pixelSize: 10
                             font.letterSpacing: Theme.trackingTight
@@ -492,7 +492,7 @@ BarDrawer {
                             id: dcText
                             anchors.centerIn: parent
                             text: "DISCONNECT"
-                            color: dcArea.containsMouse ? Theme.bg : Theme.text
+                            color: "#ffffff"
                             font.family: Theme.fontFamily
                             font.pixelSize: 9
                             font.bold: true
@@ -540,7 +540,7 @@ BarDrawer {
                         Text {
                             Layout.preferredWidth: 52
                             text: modelData.k
-                            color: Theme.muted
+                            color: "#ffffff"
                             font.family: Theme.fontFamily
                             font.pixelSize: 10
                             font.bold: true
@@ -549,7 +549,7 @@ BarDrawer {
                         Text {
                             Layout.fillWidth: true
                             text: modelData.v
-                            color: Theme.text
+                            color: "#ffffff"
                             font.family: Theme.fontFamily
                             font.pixelSize: 10
                             horizontalAlignment: Text.AlignRight
@@ -572,7 +572,7 @@ BarDrawer {
                     Text {
                         Layout.fillWidth: true
                         text: "NET-01 // 防衛 // TRUST PROFILE"
-                        color: Theme.muted
+                        color: "#ffffff"
                         font.family: Theme.industrialFont
                         font.weight: Font.Black
                         font.capitalization: Font.AllUppercase
@@ -582,7 +582,7 @@ BarDrawer {
 
                     Text {
                         text: NetTrust.snitchActive ? "SNITCH ON" : "SNITCH PAUSED"
-                        color: NetTrust.snitchActive ? root.trustColor : Theme.muted
+                        color: "#ffffff"
                         font.family: Theme.fontFamily
                         font.pixelSize: 8
                         font.bold: true
@@ -626,7 +626,7 @@ BarDrawer {
                             Text {
                                 anchors.centerIn: parent
                                 text: tBtn.modelData.label
-                                color: tBtn.selected ? Theme.bg : Theme.text
+                                color: "#ffffff"
                                 font.family: Theme.fontFamily
                                 font.pixelSize: 9
                                 font.bold: true
@@ -698,7 +698,7 @@ BarDrawer {
                             Text {
                                 anchors.centerIn: parent
                                 text: pBtn.isOpen ? ("✓ " + pBtn.modelData.svc.toUpperCase()) : pBtn.modelData.label
-                                color: pBtn.isOpen ? Theme.bg : Theme.text
+                                color: "#ffffff"
                                 font.family: Theme.fontFamily
                                 font.pixelSize: 8
                                 font.bold: true
@@ -726,7 +726,7 @@ BarDrawer {
             Text {
                 Layout.fillWidth: true
                 text: "AVAILABLE NETWORKS"
-                color: Theme.sub
+                color: "#ffffff"
                 font.family: Theme.fontFamily
                 font.pixelSize: 10
                 font.bold: true
@@ -734,7 +734,7 @@ BarDrawer {
             }
             Text {
                 text: "[ " + String(root.others.length).padStart(2, "0") + " ]"
-                color: Theme.accent
+                color: "#ffffff"
                 font.family: Theme.fontFamily
                 font.pixelSize: 10
                 font.bold: true
@@ -777,7 +777,7 @@ BarDrawer {
                         anchors.verticalCenter: parent.verticalCenter
                         width: 22
                         text: root.sigGlyph(row.net.signalStrength)
-                        color: rowArea.containsMouse || row.asking ? Theme.accent : Theme.muted
+                        color: "#ffffff"
                         font.family: Theme.fontFamily
                         font.pixelSize: 15
                     }
@@ -793,7 +793,7 @@ BarDrawer {
                         Text {
                             width: parent.width
                             text: row.net.name && row.net.name.length > 0 ? row.net.name : "HIDDEN NETWORK"
-                            color: Theme.text
+                            color: "#ffffff"
                             font.family: Theme.fontFamily
                             font.pixelSize: 11
                             font.bold: row.asking || rowArea.containsMouse
@@ -802,7 +802,7 @@ BarDrawer {
                         Text {
                             width: parent.width
                             text: (row.net.known ? "NET-01 // 接続 // SAVED // " : "NET-00 // 接続 // ") + (row.secured ? "SECURED" : "OPEN") + " // " + root.pct(row.net.signalStrength) + "%"
-                            color: Theme.muted
+                            color: "#ffffff"
                             font.family: Theme.codeTagFont
                             font.pixelSize: Theme.codeTagSize
                             font.letterSpacing: Theme.trackingTight
@@ -817,7 +817,7 @@ BarDrawer {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: row.secured
                         text: ""
-                        color: Theme.muted
+                        color: "#ffffff"
                         font.family: Theme.fontFamily
                         font.pixelSize: 11
                     }
@@ -865,7 +865,7 @@ BarDrawer {
                         passwordCharacter: "•"
                         color: Theme.text
                         selectionColor: Theme.accent
-                        selectedTextColor: Theme.bg
+                        selectedTextColor: Theme.contrastOn(Theme.accent)
                         font.family: Theme.fontFamily
                         font.pixelSize: passBox.revealPass ? 11 : 13
                         font.letterSpacing: (!passBox.revealPass && text.length > 0) ? 3.5 : 0.4
@@ -893,7 +893,7 @@ BarDrawer {
                             visible: pass.text === ""
                             anchors.verticalCenter: parent.verticalCenter
                             text: "NET-01 // 鍵 // PASSKEY"
-                            color: Theme.muted
+                            color: "#ffffff"
                             font.family: Theme.codeTagFont
                             font.pixelSize: Theme.codeTagSize
                             font.letterSpacing: Theme.trackingTight
@@ -913,9 +913,7 @@ BarDrawer {
                         Text {
                             anchors.centerIn: parent
                             text: passBox.revealPass ? "󰈉" : "󰈈"
-                            color: passBox.revealPass
-                                ? Theme.accent
-                                : (eyeArea.containsMouse ? Theme.text : Theme.muted)
+                            color: "#ffffff"
                             font.family: Theme.fontFamily
                             font.pixelSize: 13
                         }

@@ -20,7 +20,7 @@ Item {
         radius: Theme.radius
         color: "transparent"
         border.width: 1
-        border.color: root.activeColor
+        border.color: Theme.accentSoft
         opacity: (root.isActive || Capture.recording) ? 1.0 : 0.0
 
         Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
@@ -72,7 +72,7 @@ Item {
 
         Text {
             text: Capture.elapsedText
-            color: root.isActive ? Theme.bg : Theme.warn
+            color: "#ffffff"
             font.family: Theme.fontFamily
             font.pixelSize: 9
             font.bold: true

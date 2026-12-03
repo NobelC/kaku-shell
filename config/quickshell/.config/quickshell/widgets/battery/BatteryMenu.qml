@@ -72,7 +72,7 @@ BarDrawer {
                         id: pwrCodeLbl
                         anchors.centerIn: parent
                         text: "PWR-01"
-                        color: Theme.accent
+                        color: "#ffffff"
                         font.family: Theme.codeTagFont
                         font.pixelSize: Theme.codeTagSize
                         font.bold: true
@@ -87,7 +87,7 @@ BarDrawer {
                     Text {
                         Layout.fillWidth: true
                         text: "電池 // BATTERY"
-                        color: Theme.bg
+                        color: "#ffffff"
                         font.family: Theme.cjkFont
                         font.pixelSize: 12
                         font.bold: true
@@ -99,7 +99,7 @@ BarDrawer {
                     Text {
                         Layout.fillWidth: true
                         text: root.statusSubtitle
-                        color: Theme.bg
+                        color: "#ffffff"
                         opacity: 0.85
                         font.family: Theme.codeTagFont
                         font.pixelSize: 9
@@ -115,13 +115,13 @@ BarDrawer {
                     radius: Theme.radius
                     color: Theme.bg
                     border.width: 1
-                    border.color: Theme.bg
+                    border.color: Theme.contrastOn(Theme.accent)
 
                     Text {
                         id: pctTxt
                         anchors.centerIn: parent
                         text: Battery.capacity + "%"
-                        color: root.stateColor
+                        color: "#ffffff"
                         font.family: Theme.codeTagFont
                         font.pixelSize: 10
                         font.bold: true
@@ -206,7 +206,7 @@ BarDrawer {
                     Text {
                         Layout.fillWidth: true
                         text: Battery.charging ? "CHARGE RATE" : "POWER DRAW"
-                        color: Theme.muted
+                        color: "#ffffff"
                         font.family: Theme.fontFamily
                         font.pixelSize: 10
                         font.bold: true
@@ -214,7 +214,7 @@ BarDrawer {
                     }
                     Text {
                         text: Battery.powerWatts > 0 ? (Battery.powerWatts.toFixed(1) + " W") : "--"
-                        color: Theme.text
+                        color: "#ffffff"
                         font.family: Theme.fontFamily
                         font.pixelSize: 11
                         font.bold: true
@@ -227,7 +227,7 @@ BarDrawer {
                     Text {
                         Layout.fillWidth: true
                         text: "HEALTH"
-                        color: Theme.muted
+                        color: "#ffffff"
                         font.family: Theme.fontFamily
                         font.pixelSize: 10
                         font.bold: true
@@ -235,7 +235,7 @@ BarDrawer {
                     }
                     Text {
                         text: Battery.healthPercent + "%" + (Battery.cycleCount > 0 ? " // 周期 " + Battery.cycleCount + " CYC" : "")
-                        color: Battery.healthPercent < 80 ? Theme.warn : Theme.text
+                        color: "#ffffff"
                         font.family: Theme.fontFamily
                         font.pixelSize: 10
                         font.bold: true
@@ -252,7 +252,7 @@ BarDrawer {
 
             Text {
                 text: "PWR-01 // 電力 // POWER PROFILE"
-                color: Theme.muted
+                color: "#ffffff"
                 font.family: Theme.industrialFont
                 font.weight: Font.Black
                 font.capitalization: Font.AllUppercase
@@ -297,14 +297,14 @@ BarDrawer {
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: profBtn.modelData.glyph
-                                color: profBtn.selected ? Theme.bg : Theme.accentSoft
+                                color: "#ffffff"
                                 font.family: Theme.fontFamily
                                 font.pixelSize: 12
                             }
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: profBtn.modelData.label
-                                color: profBtn.selected ? Theme.bg : Theme.text
+                                color: "#ffffff"
                                 font.family: Theme.fontFamily
                                 font.pixelSize: 9
                                 font.bold: true

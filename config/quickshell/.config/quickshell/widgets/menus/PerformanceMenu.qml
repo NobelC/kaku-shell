@@ -39,7 +39,7 @@ BarDrawer {
 
             Text {
                 text: stat.label
-                color: Theme.text
+                color: "#ffffff"
                 font.family: Theme.fontFamily
                 font.pixelSize: 10
                 font.bold: true
@@ -49,7 +49,7 @@ BarDrawer {
             Text {
                 Layout.fillWidth: true
                 text: stat.meta
-                color: Theme.muted
+                color: "#ffffff"
                 font.family: Theme.fontFamily
                 font.pixelSize: 9
                 elide: Text.ElideRight
@@ -57,7 +57,7 @@ BarDrawer {
 
             Text {
                 text: stat.value
-                color: stat.isWarn ? Theme.warn : Theme.text
+                color: "#ffffff"
                 font.family: Theme.fontFamily
                 font.pixelSize: 10
                 font.bold: true
@@ -107,7 +107,7 @@ BarDrawer {
             Text {
                 Layout.fillWidth: true
                 text: cell.tag
-                color: Theme.muted
+                color: "#ffffff"
                 font.family: Theme.fontFamily
                 font.pixelSize: 8
                 font.bold: true
@@ -118,7 +118,7 @@ BarDrawer {
             Text {
                 Layout.fillWidth: true
                 text: cell.value
-                color: cell.alert ? Theme.warn : Theme.text
+                color: "#ffffff"
                 font.family: Theme.fontFamily
                 font.pixelSize: 12
                 font.bold: true
@@ -129,7 +129,7 @@ BarDrawer {
                 Layout.fillWidth: true
                 visible: cell.sub !== ""
                 text: cell.sub
-                color: Theme.sub
+                color: "#ffffff"
                 font.family: Theme.fontFamily
                 font.pixelSize: 9
                 elide: Text.ElideRight
@@ -236,7 +236,7 @@ BarDrawer {
                         id: prfCodeLbl
                         anchors.centerIn: parent
                         text: "PRF-01"
-                        color: Theme.accent
+                        color: "#ffffff"
                         font.family: Theme.codeTagFont
                         font.pixelSize: Theme.codeTagSize
                         font.bold: true
@@ -251,7 +251,7 @@ BarDrawer {
                     Text {
                         Layout.fillWidth: true
                         text: "性能 // PERFORMANCE HUD"
-                        color: Theme.bg
+                        color: "#ffffff"
                         font.family: Theme.cjkFont
                         font.pixelSize: 12
                         font.bold: true
@@ -263,7 +263,7 @@ BarDrawer {
                     Text {
                         Layout.fillWidth: true
                         text: "GOVERNOR // " + root.cpuGovernor + "  ·  LIVE 1.5S"
-                        color: Theme.bg
+                        color: "#ffffff"
                         opacity: 0.85
                         font.family: Theme.codeTagFont
                         font.pixelSize: 9
@@ -285,7 +285,7 @@ BarDrawer {
                         id: badgeTxt
                         anchors.centerIn: parent
                         text: root.currentProfile !== "" ? root.currentProfile.toUpperCase() : "READING"
-                        color: root.currentProfile === "performance" ? Theme.bg : Theme.accent
+                        color: "#ffffff"
                         font.family: Theme.codeTagFont
                         font.pixelSize: 9
                         font.bold: true
@@ -350,7 +350,7 @@ BarDrawer {
 
                         Text {
                             text: profBtn.modelData.glyph
-                            color: profBtn.selected ? Theme.bg : (profBtn.isMax ? Theme.warn : Theme.accent)
+                            color: "#ffffff"
                             font.family: Theme.fontFamily
                             font.pixelSize: 18
                         }
@@ -362,7 +362,7 @@ BarDrawer {
                             Text {
                                 Layout.fillWidth: true
                                 text: profBtn.modelData.code + " // " + profBtn.modelData.label
-                                color: profBtn.selected ? Theme.bg : Theme.text
+                                color: "#ffffff"
                                 font.family: Theme.fontFamily
                                 font.pixelSize: 11
                                 font.bold: true
@@ -373,7 +373,7 @@ BarDrawer {
                             Text {
                                 Layout.fillWidth: true
                                 text: profBtn.modelData.hint
-                                color: profBtn.selected ? Theme.bg : Theme.muted
+                                color: "#ffffff"
                                 opacity: profBtn.selected ? 0.85 : 1.0
                                 font.family: Theme.fontFamily
                                 font.pixelSize: 8
@@ -385,7 +385,7 @@ BarDrawer {
                         Text {
                             visible: profBtn.selected
                             text: false ? "…" : "■"
-                            color: Theme.bg
+                            color: "#ffffff"
                             font.family: Theme.fontFamily
                             font.pixelSize: 11
                             font.bold: true
@@ -408,7 +408,7 @@ BarDrawer {
             Layout.fillWidth: true
             visible: root.statusMsg.length > 0
             text: "⚠ " + root.statusMsg
-            color: Theme.warn
+            color: "#ffffff"
             font.family: Theme.fontFamily
             font.pixelSize: 10
             font.bold: true
@@ -441,7 +441,7 @@ BarDrawer {
 
                     Text {
                         text: "SYS-01 // 資源 // SYSTEM LOAD"
-                        color: Theme.accentSoft
+                        color: "#ffffff"
                         font.family: Theme.industrialFont
                         font.weight: Font.Black
                         font.capitalization: Font.AllUppercase
@@ -506,7 +506,7 @@ BarDrawer {
 
                     Text {
                         text: "SYS-01 // 詳細 // TELEMETRY"
-                        color: Theme.accentSoft
+                        color: "#ffffff"
                         font.family: Theme.industrialFont
                         font.weight: Font.Black
                         font.capitalization: Font.AllUppercase
@@ -557,7 +557,7 @@ BarDrawer {
                                 Text {
                                     Layout.fillWidth: true
                                     text: "SYS-01 // 上位 // TOP CPU"
-                                    color: Theme.muted
+                                    color: "#ffffff"
                                     font.family: Theme.industrialFont
                                     font.weight: Font.Black
                                     font.capitalization: Font.AllUppercase
@@ -569,7 +569,7 @@ BarDrawer {
                                     Layout.preferredWidth: 42
                                     horizontalAlignment: Text.AlignRight
                                     text: "CPU"
-                                    color: Theme.muted
+                                    color: "#ffffff"
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 8
                                     font.bold: true
@@ -579,7 +579,7 @@ BarDrawer {
                                     Layout.preferredWidth: 42
                                     horizontalAlignment: Text.AlignRight
                                     text: "MEM"
-                                    color: Theme.muted
+                                    color: "#ffffff"
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 8
                                     font.bold: true
@@ -604,7 +604,7 @@ BarDrawer {
                                     Text {
                                         Layout.fillWidth: true
                                         text: String(index + 1).padStart(2, "0") + " " + modelData.name
-                                        color: index === 0 ? Theme.text : Theme.sub
+                                        color: "#ffffff"
                                         font.family: Theme.fontFamily
                                         font.pixelSize: 10
                                         font.bold: index === 0
@@ -615,7 +615,7 @@ BarDrawer {
                                         Layout.preferredWidth: 42
                                         horizontalAlignment: Text.AlignRight
                                         text: modelData.cpu + "%"
-                                        color: Number(modelData.cpu) >= 50 ? Theme.warn : Theme.accent
+                                        color: "#ffffff"
                                         font.family: Theme.fontFamily
                                         font.pixelSize: 10
                                         font.bold: true
@@ -625,7 +625,7 @@ BarDrawer {
                                         Layout.preferredWidth: 42
                                         horizontalAlignment: Text.AlignRight
                                         text: modelData.mem + "%"
-                                        color: Theme.sub
+                                        color: "#ffffff"
                                         font.family: Theme.fontFamily
                                         font.pixelSize: 10
                                     }

@@ -11,9 +11,10 @@ mkdir -p "$STATE_DIR" "$CACHE_DIR"
 # Update active wallpaper symlink immediately
 ln -sfn "$IMG" "$STATE_DIR/current-wallpaper"
 
-# Compute fast metadata hash for hex, fast-webp, and overview caches
+# Compute fast metadata hash (size + mtime + path) for cache invalidation
 hash="$(stat -c '%s-%Y-%n' "$IMG" | cksum | awk '{print $1}')"
 cached_hex="$CACHE_DIR/${hash}.hex"
+cached_swatches="$CACHE_DIR/${hash}-swatches.json"
 cached_overview="$CACHE_DIR/${hash}-overview.jpg"
 cached_fast="$CACHE_DIR/${hash}-fast.jpg"
 
@@ -29,36 +30,34 @@ fi
 TRANS_ANGLES=(0 45 90 135 180 225 270 315)
 last_angle_file="$STATE_DIR/last-wipe-angle"
 last_angle=""
-[[ -f "$last_angle_file" ]] && last_angle="$(tr -d '[:space:]' < "$last_angle_file")"
-
-R_ANGLE="${TRANS_ANGLES[$((RANDOM % ${#TRANS_ANGLES[@]}))]}"
-if [[ "$R_ANGLE" == "$last_angle" ]]; then
-  R_ANGLE="${TRANS_ANGLES[$(((RANDOM % (${#TRANS_ANGLES[@]} - 1) + 1) % ${#TRANS_ANGLES[@]}))]}"
+[[ -f "$last_angle_file" ]] && last_angle="$(cat "$last_angle_file" 2>/dev/null || true)"
+angle="${TRANS_ANGLES[$((RANDOM % ${#TRANS_ANGLES[@]}))]}"
+if [[ "$angle" == "$last_angle" ]]; then
+  angle="${TRANS_ANGLES[$(((RANDOM % (${#TRANS_ANGLES[@]} - 1) + 1) % ${#TRANS_ANGLES[@]}))]}"
 fi
-printf '%s\n' "$R_ANGLE" >| "$last_angle_file"
+printf '%s\n' "$angle" >| "$last_angle_file"
 
-# Hard straight-edge wipe across cardinal and diagonal axes
+# Apply wallpaper transition in parallel
 awww img "$wall_src" \
   --transition-type wipe \
-  --transition-angle "$R_ANGLE" \
-  --transition-bezier 0,0,1,1 \
-  --transition-step 255 \
+  --transition-angle "$angle" \
   --transition-fps 60 \
-  --transition-duration 0.42 >/dev/null 2>&1 &
+  --transition-duration 0.25 >/dev/null 2>&1 &
 PID_AWWW=$!
 
-# Resolve cached hex or extract from a fast PIL 96x54 downscale
+# Read cached source hex or extract fresh dominant tone at 256x144 LANCZOS
 hex=""
-[[ -f "$cached_hex" ]] && hex="$(tr -d '[:space:]' < "$cached_hex")"
+[[ -s "$cached_hex" ]] && hex="$(tr -d '[:space:]' < "$cached_hex" 2>/dev/null || true)"
 
 if [[ ! "$hex" =~ ^#[0-9a-fA-F]{6}$ ]]; then
   tmp_sample="$(mktemp /tmp/wp-sample-XXXXXX.jpg)"
   if python3 - "$IMG" "$tmp_sample" <<'PYPIL' 2>/dev/null
 import sys
 from PIL import Image
+
 im = Image.open(sys.argv[1]).convert("RGB")
-im.thumbnail((96, 54), Image.Resampling.BILINEAR)
-im.save(sys.argv[2], format="JPEG", quality=85)
+im.thumbnail((256, 144), Image.Resampling.LANCZOS)
+im.save(sys.argv[2], format="JPEG", quality=92)
 PYPIL
   then
     sample_target="$tmp_sample"
@@ -73,9 +72,20 @@ PYPIL
   if [[ "$hex" =~ ^#[0-9a-fA-F]{6}$ ]]; then
     printf '%s\n' "$hex" >| "$cached_hex"
   fi
+
+  # Store extracted palette swatches for WallpaperPicker preview
+  if [[ -n "$json" ]]; then
+    printf '%s' "$json" | jq -c '[
+      .colors.surface.dark.color,
+      .colors.surface_container_high.dark.color,
+      .colors.primary.dark.color,
+      .colors.secondary.dark.color,
+      .colors.tertiary.dark.color
+    ] | map(select(type == "string"))' >| "$cached_swatches" 2>/dev/null || true
+  fi
 fi
 
-# Apply theme templates immediately (fast ~40ms now that heavy hooks are async)
+# Apply theme templates immediately from extracted source color
 if [[ "$hex" =~ ^#[0-9a-fA-F]{6}$ ]]; then
   matugen color hex "$hex" -t scheme-vibrant >/dev/null 2>&1 &
   PID_MATUGEN=$!
@@ -97,20 +107,9 @@ src, ov_out, fast_out, is_w = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
 im = Image.open(src).convert("RGB")
 
 if is_w == "1":
-    im.save(fast_out, format="JPEG", quality=92, optimize=True)
+    im.save(fast_out, format="JPEG", quality=90)
 
-w, h = im.size
-target_ratio = 960 / 540
-if w / max(1, h) > target_ratio:
-    new_w = int(h * target_ratio)
-    left = (w - new_w) // 2
-    cropped = im.crop((left, 0, left + new_w, h))
-else:
-    new_h = int(w / target_ratio)
-    top = (h - new_h) // 2
-    cropped = im.crop((0, top, w, top + new_h))
-
-ov = cropped.resize((960, 540), Image.Resampling.BILINEAR).filter(ImageFilter.GaussianBlur(radius=8))
+ov = im.resize((960, 540), Image.Resampling.BILINEAR).filter(ImageFilter.GaussianBlur(radius=10))
 ov.save(ov_out, format="JPEG", quality=82)
 PYBG
   fi

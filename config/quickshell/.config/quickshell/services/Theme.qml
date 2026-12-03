@@ -15,8 +15,8 @@ Singleton {
     property color bg: "#1e1e2e"
     property color card: "#181825"
     property color cardAlt: "#313244"
-    property color text: "#cdd6f4"
-    property color sub: "#a6adc8"
+    property color text: "#ffffff"
+    property color sub: "#ffffff"
     property color muted: "#6c7086"
     property color border: "#45475a"
     property color accent: "#cba6f7"
@@ -26,6 +26,22 @@ Singleton {
     property color warn: "#f38ba8"
     property color success: "#a6e3a1"
     property color info: "#89b4fa"
+
+    // Unified pure white text tokens across all wallpapers
+    readonly property bool wallpaperDark: true
+    readonly property color wallpaperText: "#ffffff"
+    readonly property color wallpaperInvert: "#000000"
+    readonly property color textOnBg: "#ffffff"
+    readonly property color textOnCard: "#ffffff"
+    readonly property color textOnCardAlt: "#ffffff"
+    readonly property color textOnAccent: "#ffffff"
+    readonly property color textOnAccentSoft: "#ffffff"
+    readonly property color textOnWarn: "#ffffff"
+    readonly property color textOnSuccess: "#ffffff"
+
+    function contrastOn(bgColor) {
+        return "#ffffff";
+    }
 
     // Typography tokens
     readonly property string fontFamily: "JetBrainsMono Nerd Font"
@@ -45,8 +61,8 @@ Singleton {
     readonly property int shadowOffset: 4
     readonly property color shadowColor: dark ? "#07070c" : "#181825"
     readonly property color gridColor: Qt.rgba(text.r, text.g, text.b, dark ? 0.08 : 0.10)
-    
-        // Spawn-effect tokens (background reveal behind Launcher / Theme Picker)
+
+    // Spawn-effect tokens (background reveal behind Launcher / Theme Picker)
     readonly property color spawnDimColor: "#121312"
     readonly property real spawnDimOpacity: 0.88
     readonly property real spawnWeaveOpacity: 0.35
@@ -69,8 +85,8 @@ Singleton {
             if (c.bg) root.bg = c.bg;
             if (c.card) root.card = c.card;
             if (c.cardAlt) root.cardAlt = c.cardAlt;
-            if (c.text) root.text = c.text;
-            if (c.sub) root.sub = c.sub;
+            root.text = "#ffffff";
+            root.sub = "#ffffff";
             if (c.muted) root.muted = c.muted;
             if (c.border) root.border = c.border;
             if (c.accent) root.accent = c.accent;
@@ -98,8 +114,6 @@ Singleton {
         interval: 80
         onTriggered: colorsFile.reload()
     }
-
-
 
     Component.onCompleted: {
         try {

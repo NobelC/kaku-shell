@@ -78,7 +78,7 @@ BarDrawer {
                         id: codeLbl
                         anchors.centerIn: parent
                         text: "NTF-01"
-                        color: Theme.accent
+                        color: "#ffffff"
                         font.family: Theme.codeTagFont
                         font.pixelSize: Theme.codeTagSize
                         font.bold: true
@@ -93,7 +93,7 @@ BarDrawer {
                     Text {
                         Layout.fillWidth: true
                         text: "通知 // ALERTS"
-                        color: Theme.bg
+                        color: "#ffffff"
                         font.family: Theme.cjkFont
                         font.pixelSize: 12
                         font.bold: true
@@ -111,7 +111,7 @@ BarDrawer {
                                 : (Notifications.scheduledDndActive
                                     ? ("SCHED // " + Notifications.scheduleStart + "–" + Notifications.scheduleEnd)
                                     : "[ " + String(Notifications.unreadCount).padStart(2, "0") + " ] SAVED"))
-                        color: Theme.bg
+                        color: "#ffffff"
                         opacity: 0.85
                         font.family: Theme.codeTagFont
                         font.pixelSize: 9
@@ -137,14 +137,14 @@ BarDrawer {
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: "󰃰"
-                            color: root.scheduleExpanded ? Theme.bg : (Notifications.scheduleEnabled ? Theme.accent : Theme.text)
+                            color: "#ffffff"
                             font.family: Theme.fontFamily
                             font.pixelSize: 11
                         }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: "SCHED"
-                            color: root.scheduleExpanded ? Theme.bg : (Notifications.scheduleEnabled ? Theme.accent : Theme.text)
+                            color: "#ffffff"
                             font.family: Theme.codeTagFont
                             font.pixelSize: 9
                             font.bold: true
@@ -171,7 +171,7 @@ BarDrawer {
                         id: clearTxt
                         anchors.centerIn: parent
                         text: "CLEAR"
-                        color: clearHover.containsMouse ? Theme.bg : Theme.text
+                        color: "#ffffff"
                         font.family: Theme.codeTagFont
                         font.pixelSize: 9
                         font.bold: true
@@ -268,7 +268,7 @@ BarDrawer {
                         Text {
                             Layout.fillWidth: true
                             text: "DND-SCHED // 静粛時間"
-                            color: Theme.text
+                            color: "#ffffff"
                             font.family: Theme.cjkFont
                             font.pixelSize: 10
                             font.bold: true
@@ -279,9 +279,7 @@ BarDrawer {
                             text: Notifications.scheduledDndActive
                                 ? "ACTIVE"
                                 : (Notifications.scheduleEnabled ? "ARMED" : "OFF")
-                            color: Notifications.scheduledDndActive
-                                ? Theme.warn
-                                : (Notifications.scheduleEnabled ? Theme.accent : Theme.muted)
+                            color: "#ffffff"
                             font.family: Theme.codeTagFont
                             font.pixelSize: 9
                             font.bold: true
@@ -342,7 +340,7 @@ BarDrawer {
 
                                     Text {
                                         text: modelData.label
-                                        color: Theme.sub
+                                        color: "#ffffff"
                                         font.family: Theme.codeTagFont
                                         font.pixelSize: 8
                                         font.bold: true
@@ -359,7 +357,7 @@ BarDrawer {
                                         Text {
                                             anchors.centerIn: parent
                                             text: "-"
-                                            color: minusHover.containsMouse ? Theme.bg : Theme.text
+                                            color: "#ffffff"
                                             font.family: Theme.fontFamily
                                             font.pixelSize: 11
                                             font.bold: true
@@ -376,7 +374,7 @@ BarDrawer {
 
                                     Text {
                                         text: modelData.value
-                                        color: Theme.text
+                                        color: "#ffffff"
                                         font.family: Theme.fontFamily
                                         font.pixelSize: 11
                                         font.bold: true
@@ -391,7 +389,7 @@ BarDrawer {
                                         Text {
                                             anchors.centerIn: parent
                                             text: "+"
-                                            color: plusHover.containsMouse ? Theme.bg : Theme.text
+                                            color: "#ffffff"
                                             font.family: Theme.fontFamily
                                             font.pixelSize: 11
                                             font.bold: true
@@ -440,7 +438,7 @@ BarDrawer {
                                 Text {
                                     anchors.centerIn: parent
                                     text: modelData.label
-                                    color: active ? Theme.bg : Theme.sub
+                                    color: "#ffffff"
                                     font.family: Theme.codeTagFont
                                     font.pixelSize: 9
                                     font.bold: true
@@ -510,7 +508,7 @@ BarDrawer {
                         Text {
                             Layout.fillWidth: true
                             text: groupCard.modelData.appName.toUpperCase()
-                            color: groupCard.modelData.hasCritical ? Theme.warn : Theme.accentSoft
+                            color: "#ffffff"
                             font.family: Theme.fontFamily
                             font.pixelSize: 10
                             font.bold: true
@@ -531,7 +529,7 @@ BarDrawer {
                                 id: badgeTxt
                                 anchors.centerIn: parent
                                 text: (groupCard.expanded ? "▾ " : "▸ ") + String(groupCard.count).padStart(2, "0")
-                                color: groupCard.expanded ? Theme.bg : Theme.text
+                                color: "#ffffff"
                                 font.family: Theme.fontFamily
                                 font.pixelSize: 9
                                 font.bold: true
@@ -546,7 +544,7 @@ BarDrawer {
 
                         Text {
                             text: groupCard.latest.time
-                            color: Theme.muted
+                            color: "#ffffff"
                             font.family: Theme.fontFamily
                             font.pixelSize: 10
                         }
@@ -607,7 +605,7 @@ BarDrawer {
                                         visible: text !== ""
                                         Layout.fillWidth: true
                                         text: notifItem.modelData.summary
-                                        color: Theme.text
+                                        color: "#ffffff"
                                         font.family: Theme.fontFamily
                                         font.pixelSize: 11
                                         font.bold: true
@@ -617,7 +615,7 @@ BarDrawer {
                                     Text {
                                         visible: groupCard.expanded
                                         text: notifItem.modelData.time
-                                        color: Theme.muted
+                                        color: "#ffffff"
                                         font.family: Theme.fontFamily
                                         font.pixelSize: 9
                                     }
@@ -643,7 +641,7 @@ BarDrawer {
                                     visible: text !== ""
                                     Layout.fillWidth: true
                                     text: notifItem.modelData.body
-                                    color: Theme.sub
+                                    color: "#ffffff"
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 10
                                     wrapMode: Text.Wrap
@@ -672,7 +670,7 @@ BarDrawer {
                                                 id: actTxt
                                                 anchors.centerIn: parent
                                                 text: modelData.text.toUpperCase()
-                                                color: actMouse.containsMouse ? Theme.bg : Theme.text
+                                                color: "#ffffff"
                                                 font.family: Theme.fontFamily
                                                 font.pixelSize: 9
                                                 font.bold: true
@@ -713,14 +711,14 @@ BarDrawer {
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: "󰂚"
-                    color: Theme.muted
+                    color: "#ffffff"
                     font.family: Theme.fontFamily
                     font.pixelSize: 18
                 }
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: "NTF-01 // 通知なし // NO NOTIFICATIONS"
-                    color: Theme.sub
+                    color: "#ffffff"
                     font.family: Theme.cjkFont
                     font.pixelSize: 10
                     font.bold: true

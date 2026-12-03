@@ -80,7 +80,7 @@ Item {
         id: label
         anchors.centerIn: parent
         text: root.text
-        color: (root.enabled && root.hovered) ? root.hoverTextColor : root.textColor
+        color: "#ffffff"
         font.family: Theme.fontFamily
         font.pixelSize: root.fontSize
         font.bold: true

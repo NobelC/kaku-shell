@@ -273,7 +273,7 @@ Item {
                     id: sysBadge
                     anchors.centerIn: parent
                     text: "LCK-01 // SYS // ARCH-NIRI"
-                    color: Theme.bg
+                    color: "#ffffff"
                     font.family: Theme.codeTagFont
                     font.pixelSize: Theme.codeTagSize
                     font.bold: true
@@ -293,7 +293,7 @@ Item {
                     id: outBadge
                     anchors.centerIn: parent
                     text: (root.screenName !== "" ? root.screenName : "OUT-00").toUpperCase()
-                    color: Theme.sub
+                    color: "#ffffff"
                     font.family: Theme.codeTagFont
                     font.pixelSize: Theme.codeTagSize
                     font.letterSpacing: Theme.trackingWide
@@ -325,7 +325,7 @@ Item {
                     : (root.isUnlocking
                         ? "LCK-01 // 認証完了 // ACCESS GRANTED"
                         : (LockState.busy ? "LCK-01 // 認証処理中 // AUTH" : "LCK-01 // 端末待機中 // STANDBY"))
-                color: root.isError ? Theme.warn : (root.isUnlocking ? Theme.accent : Theme.sub)
+                color: "#ffffff"
                 font.family: root.uiCjkFont
                 font.pixelSize: 12
                 font.bold: true
@@ -416,7 +416,7 @@ Item {
                                 text: root.isUnlocking
                                     ? "LCK-01 // 認証完了 // ACCESS GRANTED"
                                     : "LCK-01 // 認証 // SESSION LOCK"
-                                color: Theme.bg
+                                color: "#ffffff"
                                 font.family: root.uiCjkFont
                                 font.pixelSize: 12
                                 font.bold: true
@@ -428,7 +428,7 @@ Item {
 
                             Text {
                                 text: root.isUnlocking ? "SEC-OK" : "SEC-01"
-                                color: Theme.bg
+                                color: "#ffffff"
                                 font.family: Theme.fontFamily
                                 font.pixelSize: 11
                                 font.bold: true
@@ -535,7 +535,7 @@ Item {
 
                                     Text {
                                         text: ":" + Qt.formatDateTime(clock.date, "ss")
-                                        color: Theme.accent
+                                        color: "#ffffff"
                                         font.family: Theme.displayFont
                                         font.pixelSize: 36
                                         font.letterSpacing: 2
@@ -650,7 +650,7 @@ Item {
                                         id: idTag
                                         anchors.centerIn: parent
                                         text: root.isUnlocking ? "OK" : "ID"
-                                        color: Theme.bg
+                                        color: "#ffffff"
                                         font.family: Theme.fontFamily
                                         font.pixelSize: 10
                                         font.bold: true
@@ -659,7 +659,7 @@ Item {
 
                                 Text {
                                     text: "USER // " + LockState.displayName.toUpperCase()
-                                    color: Theme.text
+                                    color: "#ffffff"
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 12
                                     font.bold: true
@@ -672,9 +672,7 @@ Item {
                                     text: root.isUnlocking
                                         ? "[ " + String(Math.round(root.unlockProgress * 100)).padStart(3, "0") + "% ]"
                                         : "[ " + String(root.typed).padStart(2, "0") + " / " + root.capacity + " ]"
-                                    color: root.isError
-                                        ? Theme.warn
-                                        : (root.isUnlocking || root.typed > 0 ? Theme.accent : Theme.muted)
+                                    color: "#ffffff"
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 11
                                     font.bold: root.isUnlocking || root.typed > 0
@@ -778,9 +776,7 @@ Item {
                                             : (root.isError
                                                 ? "アクセス拒否 // " + LockState.message.toUpperCase()
                                                 : "LCK-01 // 入力待機 // ENTER PASSKEY"))
-                                    color: root.isError
-                                        ? Theme.warn
-                                        : (root.isUnlocking || LockState.busy ? Theme.accent : Theme.muted)
+                                    color: "#ffffff"
                                     font.family: root.uiCjkFont
                                     font.pixelSize: 11
                                     font.bold: root.isError || root.isUnlocking || LockState.busy
@@ -790,7 +786,7 @@ Item {
 
                                 Text {
                                     text: root.isUnlocking ? "[ OK ]" : "[ ↵ ENTER ]"
-                                    color: root.isUnlocking ? Theme.accent : (root.typed > 0 ? Theme.text : Theme.muted)
+                                    color: "#ffffff"
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 10
                                     font.bold: root.isUnlocking || root.typed > 0
@@ -826,7 +822,7 @@ Item {
 
                     Text {
                         text: root.isUnlocking ? "" : ""
-                        color: Theme.accent
+                        color: "#ffffff"
                         font.family: Theme.fontFamily
                         font.pixelSize: 13
                         anchors.verticalCenter: parent.verticalCenter
@@ -835,7 +831,7 @@ Item {
                         text: root.isUnlocking
                             ? "LCK-01 // 解除中 // UNLOCKING"
                             : (LockState.busy ? "LCK-01 // 検証中 // BUSY" : "LCK-01 // ロック中 // LOCKED")
-                        color: Theme.text
+                        color: "#ffffff"
                         font.family: root.uiCjkFont
                         font.pixelSize: 11
                         font.bold: true
@@ -862,14 +858,14 @@ Item {
 
                     Text {
                         text: "󰪛"
-                        color: Theme.bg
+                        color: "#ffffff"
                         font.family: Theme.fontFamily
                         font.pixelSize: 13
                         anchors.verticalCenter: parent.verticalCenter
                     }
                     Text {
                         text: "KBD-01 // CAPS ON"
-                        color: Theme.bg
+                        color: "#ffffff"
                         font.family: Theme.codeTagFont
                         font.pixelSize: Theme.codeTagSize
                         font.bold: true
@@ -904,7 +900,7 @@ Item {
 
                     Text {
                         text: batChip.charging ? "" : "PWR"
-                        color: batChip.crit ? Theme.warn : (batChip.low ? Theme.accentWarn2 : (batChip.charging ? Theme.accent : Theme.text))
+                        color: "#ffffff"
                         font.family: Theme.fontFamily
                         font.pixelSize: 11
                         font.bold: true
@@ -931,7 +927,7 @@ Item {
 
                     Text {
                         text: batChip.pct + "%"
-                        color: batChip.crit ? Theme.warn : (batChip.low ? Theme.accentWarn2 : Theme.text)
+                        color: "#ffffff"
                         font.family: Theme.fontFamily
                         font.pixelSize: 11
                         font.bold: true

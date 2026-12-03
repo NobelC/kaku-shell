@@ -37,7 +37,7 @@ BarDrawer {
 
             Text {
                 text: tile.glyph
-                color: tileMouse.containsMouse ? Theme.bg : (tile.danger ? Theme.warn : Theme.accent)
+                color: "#ffffff"
                 font.family: Theme.fontFamily
                 font.pixelSize: 15
             }
@@ -48,7 +48,7 @@ BarDrawer {
 
                 Text {
                     text: tile.title
-                    color: tileMouse.containsMouse ? Theme.bg : Theme.text
+                    color: "#ffffff"
                     font.family: Theme.fontFamily
                     font.pixelSize: 11
                     font.bold: true
@@ -57,7 +57,7 @@ BarDrawer {
 
                 Text {
                     text: tile.sub
-                    color: tileMouse.containsMouse ? Theme.bg : Theme.sub
+                    color: "#ffffff"
                     opacity: tileMouse.containsMouse ? 0.85 : 1.0
                     font.family: Theme.fontFamily
                     font.pixelSize: 9
@@ -67,7 +67,7 @@ BarDrawer {
 
             Text {
                 text: "→"
-                color: tileMouse.containsMouse ? Theme.bg : Theme.muted
+                color: "#ffffff"
                 font.family: Theme.fontFamily
                 font.pixelSize: 12
                 font.bold: true
@@ -109,7 +109,7 @@ BarDrawer {
                         id: capCodeLbl
                         anchors.centerIn: parent
                         text: "CAP-01"
-                        color: Capture.recording ? Theme.warn : Theme.accent
+                        color: "#ffffff"
                         font.family: Theme.codeTagFont
                         font.pixelSize: Theme.codeTagSize
                         font.bold: true
@@ -124,7 +124,7 @@ BarDrawer {
                     Text {
                         Layout.fillWidth: true
                         text: "撮影 // SCREEN CAPTURE"
-                        color: Theme.bg
+                        color: "#ffffff"
                         font.family: Theme.cjkFont
                         font.pixelSize: 12
                         font.bold: true
@@ -138,7 +138,7 @@ BarDrawer {
                         text: Capture.recording
                             ? ("REC ACTIVE // " + Capture.elapsedText)
                             : "AUTO-SAVE  ·  CLIPBOARD SYNC"
-                        color: Theme.bg
+                        color: "#ffffff"
                         opacity: 0.88
                         font.family: Theme.codeTagFont
                         font.pixelSize: 9
@@ -154,13 +154,13 @@ BarDrawer {
                     radius: Theme.radius
                     color: Theme.bg
                     border.width: 1
-                    border.color: Theme.bg
+                    border.color: Theme.contrastOn(Theme.accent)
 
                     Text {
                         id: capStateTxt
                         anchors.centerIn: parent
                         text: Capture.recording ? "REC" : "READY"
-                        color: Capture.recording ? Theme.warn : Theme.accent
+                        color: "#ffffff"
                         font.family: Theme.codeTagFont
                         font.pixelSize: 9
                         font.bold: true
@@ -189,7 +189,7 @@ BarDrawer {
         // Screenshots
         Text {
             text: "SYS-01 // 静止 // SCREENSHOTS"
-            color: Theme.muted
+            color: "#ffffff"
             font.family: Theme.industrialFont
             font.weight: Font.Black
             font.capitalization: Font.AllUppercase
@@ -221,7 +221,7 @@ BarDrawer {
         // Screen recording
         Text {
             text: "SYS-01 // 動画 // RECORDING"
-            color: Theme.muted
+            color: "#ffffff"
             font.family: Theme.industrialFont
             font.weight: Font.Black
             font.capitalization: Font.AllUppercase
@@ -278,7 +278,7 @@ BarDrawer {
                 Text {
                     anchors.centerIn: parent
                     text: "󰉋 SCREENSHOTS"
-                    color: Theme.text
+                    color: "#ffffff"
                     font.family: Theme.fontFamily
                     font.pixelSize: 9
                     font.bold: true
@@ -304,7 +304,7 @@ BarDrawer {
                 Text {
                     anchors.centerIn: parent
                     text: "󰉋 RECORDINGS"
-                    color: Theme.text
+                    color: "#ffffff"
                     font.family: Theme.fontFamily
                     font.pixelSize: 9
                     font.bold: true

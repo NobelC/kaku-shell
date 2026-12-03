@@ -27,7 +27,7 @@ Column {
             required property string modelData
             anchors.horizontalCenter: parent.horizontalCenter
             text: modelData
-            color: root.textColor
+            color: "#ffffff"
             font.family: (Theme.industrialFont !== undefined && Theme.industrialFont !== "") ? Theme.industrialFont : ((Theme.cjkFont !== undefined && Theme.cjkFont !== "") ? Theme.cjkFont : "Noto Sans CJK JP")
             font.weight: Font.Black
             font.pixelSize: root.fontSize

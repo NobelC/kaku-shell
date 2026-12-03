@@ -53,7 +53,7 @@ Item {
         radius: Theme.radius
         color: Theme.cardAlt
         border.width: 1
-        border.color: Theme.border
+        border.color: Theme.accentSoft
 
         Rectangle {
             id: scrollThumb

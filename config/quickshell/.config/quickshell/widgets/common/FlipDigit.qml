@@ -78,7 +78,7 @@ Item {
         radius: Theme.radius
         color: root.plaqueColor
         border.width: 1
-        border.color: Theme.border
+        border.color: Theme.accentSoft
     }
 
     // Upper base half (reveals incoming value)
@@ -96,7 +96,7 @@ Item {
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
             text: root.currentText
-            color: root.textColor
+            color: "#ffffff"
             font.family: root.fontFamily
             font.pixelSize: root.fontSize
             font.bold: root.fontBold
@@ -119,7 +119,7 @@ Item {
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
             text: root.progress < 1.0 ? root.previousText : root.currentText
-            color: root.textColor
+            color: "#ffffff"
             font.family: root.fontFamily
             font.pixelSize: root.fontSize
             font.bold: root.fontBold
@@ -155,7 +155,7 @@ Item {
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
             text: root.previousText
-            color: root.textColor
+            color: "#ffffff"
             font.family: root.fontFamily
             font.pixelSize: root.fontSize
             font.bold: root.fontBold
@@ -197,7 +197,7 @@ Item {
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
             text: root.currentText
-            color: root.textColor
+            color: "#ffffff"
             font.family: root.fontFamily
             font.pixelSize: root.fontSize
             font.bold: root.fontBold
