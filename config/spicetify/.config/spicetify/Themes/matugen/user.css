@@ -1,10 +1,282 @@
-/* Neo-brutalist sharp geometry for Spotify (arch-niri) */
-* {
-  border-radius: 0 !important;
+/* Fast neo-brutalist theme for Spotify (zero universal wildcard overhead) */
+
+:root,
+.encore-dark-theme,
+.encore-base-set {
+  --background-base: var(--spice-main) !important;
+  --background-highlight: var(--spice-selected-row) !important;
+  --background-press: var(--spice-card) !important;
+  --background-elevated-base: var(--spice-card) !important;
+  --background-elevated-highlight: var(--spice-selected-row) !important;
+  --background-elevated-press: var(--spice-selected-row) !important;
+  --text-base: #ffffff !important;
+  --text-subdued: #ffffff !important;
+  --essential-bright-accent: var(--spice-button) !important;
+  --essential-subdued: var(--spice-misc) !important;
+  --decorative-subdued: var(--spice-misc) !important;
 }
 
-.Root__main-view,
+.encore-inverted-light-set {
+  --background-base: var(--spice-button) !important;
+  --background-highlight: var(--spice-button-active) !important;
+  --background-press: var(--spice-button-active) !important;
+  --text-base: #ffffff !important;
+  --essential-base: #ffffff !important;
+}
+
+body,
+.Root__top-container {
+  background-color: var(--spice-player) !important;
+  color: #ffffff !important;
+  font-family: "JetBrainsMono Nerd Font", "Inter", sans-serif !important;
+}
+
+/* Strip Spotify dynamic background gradients */
+.main-home-homeHeader,
+.main-entityHeader-backgroundColor,
+.main-entityHeader-overlay,
+.main-actionBarBackground-background,
+.main-topBar-background,
+.main-topBar-overlay,
+.under-main-view {
+  background: var(--spice-main) !important;
+  background-image: none !important;
+}
+
+/* Outer 1px frame on main layout panels */
 .Root__nav-bar,
+.Root__main-view,
+.Root__right-sidebar,
 .Root__now-playing-bar {
-  border: 1px solid var(--spice-misc);
+  border-radius: 0px !important;
+  border: 1px solid var(--spice-misc) !important;
+  background-color: var(--spice-main) !important;
+}
+
+.Root__nav-bar {
+  background-color: var(--spice-sidebar) !important;
+}
+
+.Root__now-playing-bar {
+  background-color: var(--spice-player) !important;
+  border-top: 2px solid var(--spice-button) !important;
+}
+
+/* Top global navigation buttons */
+.Root__globalNav button,
+.main-topBar-container button,
+.main-topBar-historyButtons button,
+button[data-testid="home-button"],
+button[data-testid="user-widget-link"] {
+  border-radius: 0px !important;
+  background-color: var(--spice-card) !important;
+  color: #ffffff !important;
+  border: 2px solid rgba(255, 255, 255, 0.22) !important;
+  box-shadow: 3px 3px 0px var(--spice-player) !important;
+  transition: none !important;
+}
+
+.Root__globalNav button:hover,
+.main-topBar-container button:hover,
+button[data-testid="home-button"]:hover,
+button[data-testid="user-widget-link"]:hover {
+  border-color: var(--spice-button) !important;
+  box-shadow: 3px 3px 0px var(--spice-button) !important;
+}
+
+.Root__globalNav button svg,
+.main-topBar-container button svg {
+  fill: #ffffff !important;
+  color: #ffffff !important;
+}
+
+button[data-testid="user-widget-link"] figure,
+button[data-testid="user-widget-link"] > div {
+  border-radius: 0px !important;
+  background-color: var(--spice-button) !important;
+  color: #ffffff !important;
+}
+
+/* Top bar search input */
+.main-topBar-container input,
+form[role="search"] input,
+.x-searchInput-searchInputInput {
+  border-radius: 0px !important;
+  background-color: var(--spice-card) !important;
+  color: #ffffff !important;
+  border: 2px solid var(--spice-misc) !important;
+  box-shadow: 3px 3px 0px var(--spice-player) !important;
+  transition: none !important;
+}
+
+.main-topBar-container input:focus,
+form[role="search"] input:focus {
+  border-color: var(--spice-button) !important;
+  box-shadow: 3px 3px 0px var(--spice-button) !important;
+}
+
+/* Filter chips */
+.search-searchCategory-carouselButton,
+[role="checkbox"],
+[role="radio"],
+.ChipInnerComponent-sm,
+.ChipInnerComponent-md {
+  border-radius: 0px !important;
+  background-color: var(--spice-card) !important;
+  color: #ffffff !important;
+  border: 1px solid var(--spice-misc) !important;
+  font-weight: 700 !important;
+  text-transform: uppercase !important;
+  transition: none !important;
+}
+
+[role="checkbox"][aria-checked="true"],
+[role="radio"][aria-checked="true"],
+.search-searchCategory-carouselButton[aria-checked="true"],
+[aria-selected="true"] > div {
+  background-color: var(--spice-button) !important;
+  color: #ffffff !important;
+  border: 1px solid #ffffff !important;
+  box-shadow: 2px 2px 0px var(--spice-player) !important;
+}
+
+/* Media cards and quick-access tiles */
+.main-card-card,
+[data-testid="card"],
+.view-homeShortcutsGrid-shortcut,
+[data-testid="shortcut-card"] {
+  border-radius: 0px !important;
+  background-color: var(--spice-card) !important;
+  border: 1px solid var(--spice-misc) !important;
+  box-shadow: 3px 3px 0px var(--spice-player) !important;
+  transition: none !important;
+}
+
+.main-card-card:hover,
+[data-testid="card"]:hover,
+.view-homeShortcutsGrid-shortcut:hover,
+[data-testid="shortcut-card"]:hover {
+  background-color: var(--spice-selected-row) !important;
+  border-color: var(--spice-button) !important;
+  box-shadow: 3px 3px 0px var(--spice-button) !important;
+}
+
+/* Hard-edged artwork frames */
+.main-cardImage-imageWrapper,
+.main-entityHeader-imageContainer,
+.cover-art,
+.main-coverSlotCollapsed-container,
+img {
+  border-radius: 0px !important;
+}
+
+.main-cardImage-imageWrapper,
+.main-entityHeader-imageContainer {
+  border: 1px solid var(--spice-misc) !important;
+}
+
+/* Play / Pause buttons with outer 1px frame and white icon */
+button[data-testid="play-button"],
+button[data-testid="control-button-playpause"],
+.main-playButton-PlayButton button,
+.player-controls__buttons button[data-testid="control-button-playpause"] {
+  border-radius: 0px !important;
+  background-color: var(--spice-button) !important;
+  color: #ffffff !important;
+  border: 2px solid #ffffff !important;
+  outline: 1px solid var(--spice-misc) !important;
+  outline-offset: 2px !important;
+  box-shadow: 3px 3px 0px var(--spice-player) !important;
+  transition: none !important;
+}
+
+button[data-testid="play-button"] > span,
+button[data-testid="control-button-playpause"] > span,
+.main-playButton-PlayButton button > span {
+  border-radius: 0px !important;
+  background-color: var(--spice-button) !important;
+  color: #ffffff !important;
+}
+
+button[data-testid="play-button"] svg,
+button[data-testid="control-button-playpause"] svg,
+.main-playButton-PlayButton button svg {
+  fill: #ffffff !important;
+  color: #ffffff !important;
+}
+
+/* Tracklist rows */
+[data-testid="tracklist-row"] {
+  border-radius: 0px !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+[data-testid="tracklist-row"]:hover,
+[data-testid="tracklist-row"][aria-selected="true"] {
+  background-color: var(--spice-selected-row) !important;
+  border-left: 3px solid var(--spice-button) !important;
+}
+
+/* Playback progress bar and volume slider */
+.progress-bar,
+[data-testid="progress-bar"],
+[data-testid="volume-bar"] {
+  height: 6px !important;
+}
+
+.progress-bar__bg,
+[data-testid="progress-bar-background"] {
+  border-radius: 0px !important;
+  background-color: var(--spice-selected-row) !important;
+  border: 1px solid var(--spice-misc) !important;
+  height: 6px !important;
+}
+
+.progress-bar__fg {
+  border-radius: 0px !important;
+  background-color: var(--spice-button) !important;
+  height: 6px !important;
+}
+
+.progress-bar__slider {
+  border-radius: 0px !important;
+  width: 10px !important;
+  height: 12px !important;
+  background-color: #ffffff !important;
+  border: 1px solid var(--spice-button) !important;
+}
+
+/* Right sidebar cards and context menus */
+.Root__right-sidebar section,
+.main-contextMenu-menu,
+[role="menu"] {
+  border-radius: 0px !important;
+  background-color: var(--spice-card) !important;
+  color: #ffffff !important;
+  border: 1px solid var(--spice-misc) !important;
+  box-shadow: 3px 3px 0px var(--spice-player) !important;
+}
+
+.main-contextMenu-menuItemButton:hover,
+[role="menuitem"]:hover {
+  background-color: var(--spice-button) !important;
+  color: #ffffff !important;
+}
+
+/* Flat scrollbars */
+::-webkit-scrollbar {
+  width: 6px !important;
+  height: 6px !important;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--spice-player) !important;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--spice-misc) !important;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--spice-button) !important;
 }
