@@ -1,6 +1,6 @@
-# Industrial neo-brutalist prompt (ANSI palette, single git status call, no PROMPT_SUBST)
+# Modular neo-brutalist prompt (ANSI palette, single git status call, no PROMPT_SUBST)
 # Optional overrides in ~/.config/zsh/local.zsh:
-#   PROMPT_GIT=0, PROMPT_SPACING=0, PROMPT_DURATION_MIN=3, PROMPT_C_USER/HOST/DIR/GIT/SEP
+#   PROMPT_GIT=0, PROMPT_SPACING=0, PROMPT_DURATION_MIN=3, PROMPT_C_USER/ACCENT_SOFT/TEXT/SEP/SURFACE
 
 autoload -Uz add-zsh-hook
 zmodload zsh/datetime 2>/dev/null
@@ -9,10 +9,10 @@ zmodload zsh/datetime 2>/dev/null
 : ${PROMPT_SPACING:=1}
 : ${PROMPT_DURATION_MIN:=3}
 : ${PROMPT_C_USER:=4}
-: ${PROMPT_C_HOST:=5}
-: ${PROMPT_C_DIR:=6}
-: ${PROMPT_C_GIT:=5}
+: ${PROMPT_C_ACCENT_SOFT:=5}
+: ${PROMPT_C_TEXT:=15}
 : ${PROMPT_C_SEP:=8}
+: ${PROMPT_C_SURFACE:=0}
 
 typeset -g _p_rc=0 _p_start= _p_seen= _p_git= _p_dur=
 
@@ -44,15 +44,16 @@ _prompt_git() {
   [[ $branch == '(detached)' ]] && branch="${oid[1,7]}"
   _p_esc "$branch"; branch=$REPLY
 
-  local g=" %F{$PROMPT_C_SEP}//%f %F{$PROMPT_C_GIT}%B"$'�'" ${branch}%b%f"
-  (( ahead ))     && g+=" %F{2}⇡${ahead}%f"
-  (( behind ))    && g+=" %F{1}⇣${behind}%f"
-  (( conflicts )) && g+=" %F{1}%B=${conflicts}%b%f"
-  (( staged ))    && g+=" %F{2}+${staged}%f"
-  (( changed ))   && g+=" %F{3}!${changed}%f"
-  (( untracked )) && g+=" %F{6}?${untracked}%f"
-  (( !conflicts && !staged && !changed && !untracked )) && g+=" %F{2}✔%f"
-  _p_git=$g
+  local stats=
+  (( ahead ))     && stats+=" %F{$PROMPT_C_ACCENT_SOFT}⇡${ahead}%f"
+  (( behind ))    && stats+=" %F{1}⇣${behind}%f"
+  (( conflicts )) && stats+=" %K{1}%F{$PROMPT_C_TEXT}%B !${conflicts} %b%f%k"
+  (( staged ))    && stats+=" %F{$PROMPT_C_ACCENT_SOFT}+${staged}%f"
+  (( changed ))   && stats+=" %F{$PROMPT_C_USER}!${changed}%f"
+  (( untracked )) && stats+=" %F{$PROMPT_C_SEP}?${untracked}%f"
+  (( !conflicts && !staged && !changed && !untracked )) && stats+=" %F{$PROMPT_C_ACCENT_SOFT}OK%f"
+
+  _p_git=" %F{$PROMPT_C_ACCENT_SOFT}[%f %F{$PROMPT_C_SEP}GIT //%f %F{$PROMPT_C_USER}%B"$'\ue0a0'"%b%f %F{$PROMPT_C_TEXT}%B${branch}%b%f${stats} %F{$PROMPT_C_ACCENT_SOFT}]%f"
 }
 
 _prompt_precmd() {
@@ -71,30 +72,39 @@ _prompt_precmd() {
 
   _prompt_git
 
-  # Optional environment segments
+  # Modular blocks for directory, git, and optional runtime context
+  local dir_mod="%F{$PROMPT_C_ACCENT_SOFT}[%f %F{$PROMPT_C_SEP}DIR //%f %B%F{$PROMPT_C_TEXT}%(5~|%-1~/…/%3~|%~)%f%b %F{$PROMPT_C_ACCENT_SOFT}]%f"
+
   local extra=
   local venv=${VIRTUAL_ENV:t}; [[ -z $venv ]] && venv=$CONDA_DEFAULT_ENV
-  if [[ -n $venv ]]; then _p_esc "$venv"; extra+=" %F{$PROMPT_C_SEP}//%f %F{3}[${REPLY}]%f"; fi
-  [[ -n $SSH_CONNECTION ]] && extra+=" %F{$PROMPT_C_SEP}//%f %F{1}%B%S SSH %s%b%f"
+  if [[ -n $venv ]]; then
+    _p_esc "$venv"
+    extra+=" %F{$PROMPT_C_ACCENT_SOFT}[%f %F{$PROMPT_C_SEP}ENV //%f %F{$PROMPT_C_TEXT}${REPLY}%f %F{$PROMPT_C_ACCENT_SOFT}]%f"
+  fi
+  [[ -n $SSH_CONNECTION ]] && extra+=" %K{1}%F{$PROMPT_C_TEXT}%B SSH %b%f%k"
 
-  local arrow user
-  if (( _p_rc == 0 )); then arrow="%F{$PROMPT_C_USER}"; else arrow='%F{1}'; fi
-  user="%(!.%F{1}.%F{$PROMPT_C_USER})%B%S %n@%m %s%b%f"
+  local user_badge arrow
+  if (( _p_rc == 0 )); then
+    arrow="%F{$PROMPT_C_USER}"
+  else
+    arrow="%F{1}"
+  fi
+  user_badge="%K{$PROMPT_C_SURFACE}%F{$PROMPT_C_ACCENT_SOFT}%B SHL-01 %b%f%k%(!.%K{1}.%K{$PROMPT_C_USER})%F{$PROMPT_C_TEXT}%B %n@%m %b%f%k"
 
-  PROMPT="%F{$PROMPT_C_SEP}┏━%f ${user} %F{$PROMPT_C_SEP}//%f %B%F{$PROMPT_C_DIR}%(5~|%-1~/…/%3~|%~)%f%b${_p_git}${extra}"$'\n'"%F{$PROMPT_C_SEP}┗━%f ${arrow}%B%(!.#.❯)%b%f "
+  PROMPT="%F{$PROMPT_C_ACCENT_SOFT}┏━%f ${user_badge} ${dir_mod}${_p_git}${extra}"$'\n'"%F{$PROMPT_C_ACCENT_SOFT}┗━━%f ${arrow}%B%(!.#.▶)%b%f "
 
-  # Right prompt: exit code, duration, background jobs, clock
+  # Right prompt: modular exit code, command duration, background jobs, and clock
   local r=
-  (( _p_rc != 0 )) && r+="%F{1}%B%S ERR ${_p_rc} %s%b%f "
-  [[ -n $_p_dur ]] && r+="%F{3}[ ${_p_dur} ]%f "
-  r+="%(1j.%F{6}[ BG:%j ]%f .)%F{$PROMPT_C_SEP}[ %T ]%f"
+  (( _p_rc != 0 )) && r+="%K{1}%F{$PROMPT_C_TEXT}%B ERR ${_p_rc} %b%f%k "
+  [[ -n $_p_dur ]] && r+="%F{$PROMPT_C_ACCENT_SOFT}[%f %F{$PROMPT_C_SEP}EXEC //%f %F{$PROMPT_C_TEXT}${_p_dur}%f %F{$PROMPT_C_ACCENT_SOFT}]%f "
+  r+="%(1j.%F{$PROMPT_C_ACCENT_SOFT}[%f %F{$PROMPT_C_SEP}BG //%f %F{$PROMPT_C_TEXT}%j%f %F{$PROMPT_C_ACCENT_SOFT}]%f .)"
   RPROMPT=$r
 
   [[ $PROMPT_SPACING == 1 && -n $_p_seen ]] && print
   _p_seen=1
 }
 
-PROMPT2="%F{$PROMPT_C_SEP}┃ %f"
+PROMPT2="%F{$PROMPT_C_ACCENT_SOFT}┃   %f"
 ZLE_RPROMPT_INDENT=0
 setopt TRANSIENT_RPROMPT
 

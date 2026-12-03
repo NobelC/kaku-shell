@@ -263,21 +263,36 @@ Item {
             anchors.leftMargin: 38
             spacing: 10
 
-            Rectangle {
-                implicitWidth: sysBadge.implicitWidth + 14
-                implicitHeight: 22
-                radius: root.uiRadius
-                color: Theme.text
+            // Outer 1px frame around white system badge
+            Item {
+                implicitWidth: sysBadge.implicitWidth + 20
+                implicitHeight: 24
 
-                Text {
-                    id: sysBadge
-                    anchors.centerIn: parent
-                    text: "LCK-01 // SYS // ARCH-NIRI"
-                    color: "#ffffff"
-                    font.family: Theme.codeTagFont
-                    font.pixelSize: Theme.codeTagSize
-                    font.bold: true
-                    font.letterSpacing: Theme.trackingWide
+                Rectangle {
+                    anchors.fill: parent
+                    radius: root.uiRadius
+                    color: "transparent"
+                    border.width: 1
+                    border.color: Theme.accentSoft
+                    opacity: 0.65
+                }
+
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.margins: 3
+                    radius: root.uiRadius
+                    color: Theme.text
+
+                    Text {
+                        id: sysBadge
+                        anchors.centerIn: parent
+                        text: "LCK-01 // SYS // ARCH-NIRI"
+                        color: "#000000"
+                        font.family: Theme.codeTagFont
+                        font.pixelSize: Theme.codeTagSize
+                        font.bold: true
+                        font.letterSpacing: Theme.trackingWide
+                    }
                 }
             }
 
