@@ -8,7 +8,7 @@ linemode       = "size"
 show_hidden    = true
 show_symlink   = true
 scrolloff      = 5
-title_format   = "記録 // YAZI: {cwd}"
+title_format   = "FS-01 // 記録 // YAZI: {cwd}"
 
 [preview]
 wrap            = "no"
