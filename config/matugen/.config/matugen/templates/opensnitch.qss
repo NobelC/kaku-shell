@@ -12,7 +12,7 @@ QWidget, QDialog, QMainWindow {
 
 QFrame, QGroupBox, QTabWidget::pane {
     background-color: {{colors.surface_container.default.hex}};
-    border: 2px solid {{colors.outline.default.hex}};
+    border: 1px solid {{colors.primary.default.hex}};
 }
 
 QLabel {
@@ -29,14 +29,14 @@ QPushButton {
 }
 
 QPushButton:hover {
-    background-color: {{colors.primary.default.hex}};
+    background-color: {{colors.source_color.default.hex}};
     color: #ffffff;
-    border: 2px solid {{colors.primary.default.hex}};
+    border: 2px solid {{colors.source_color.default.hex}};
 }
 
 /* Primary Allow and Alert Deny action buttons */
 QPushButton#allowButton {
-    background-color: {{colors.primary.default.hex}};
+    background-color: {{colors.source_color.default.hex}};
     color: #ffffff;
     border: 2px solid #ffffff;
 }
@@ -55,14 +55,14 @@ QComboBox, QLineEdit, QSpinBox {
 }
 
 QComboBox:focus, QLineEdit:focus {
-    border: 2px solid {{colors.primary.default.hex}};
+    border: 2px solid {{colors.source_color.default.hex}};
 }
 
 QComboBox QAbstractItemView {
     background-color: {{colors.surface_container.default.hex}};
     color: #ffffff;
-    border: 2px solid {{colors.primary.default.hex}};
-    selection-background-color: {{colors.primary.default.hex}};
+    border: 2px solid {{colors.source_color.default.hex}};
+    selection-background-color: {{colors.source_color.default.hex}};
     selection-color: #ffffff;
 }
 
@@ -72,14 +72,14 @@ QTableView, QTreeView, QListView {
     color: #ffffff;
     gridline-color: {{colors.outline_variant.default.hex}};
     border: 2px solid {{colors.outline.default.hex}};
-    selection-background-color: {{colors.primary.default.hex}};
+    selection-background-color: {{colors.source_color.default.hex}};
     selection-color: #ffffff;
 }
 
 QHeaderView::section {
     background-color: {{colors.surface_container_high.default.hex}};
-    color: {{colors.primary.default.hex}};
-    border: 1px solid {{colors.outline.default.hex}};
+    color: #ffffff;
+    border: 1px solid {{colors.primary.default.hex}};
     padding: 4px 6px;
     font-weight: bold;
 }
@@ -93,7 +93,7 @@ QTabBar::tab {
 }
 
 QTabBar::tab:selected {
-    background-color: {{colors.primary.default.hex}};
+    background-color: {{colors.source_color.default.hex}};
     color: #ffffff;
-    border: 2px solid {{colors.primary.default.hex}};
+    border: 2px solid {{colors.source_color.default.hex}};
 }
