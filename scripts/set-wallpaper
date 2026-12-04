@@ -73,16 +73,19 @@ PYPIL
     printf '%s\n' "$hex" >| "$cached_hex"
   fi
 
-  # Store extracted palette swatches for WallpaperPicker preview
-  if [[ -n "$json" ]]; then
-    printf '%s' "$json" | jq -c '[
-      .colors.surface.dark.color,
-      .colors.surface_container_high.dark.color,
-      .colors.primary.dark.color,
-      .colors.secondary.dark.color,
-      .colors.tertiary.dark.color
-    ] | map(select(type == "string"))' >| "$cached_swatches" 2>/dev/null || true
-  fi
+    # Store validated 5-color swatches for WallpaperPicker preview
+    if [[ -n "$json" ]]; then
+      swatches_out="$(printf '%s' "$json" | jq -c '[
+        .colors.surface.dark.color,
+        .colors.surface_container_high.dark.color,
+        .colors.primary.dark.color,
+        .colors.secondary.dark.color,
+        .colors.tertiary.dark.color
+      ] | select(length == 5 and all(type == "string" and startswith("#")))' 2>/dev/null || true)"
+      if [[ -n "$swatches_out" ]]; then
+        printf '%s' "$swatches_out" >| "$cached_swatches"
+      fi
+    fi
 fi
 
 # Apply theme templates immediately from extracted source color

@@ -181,6 +181,7 @@ PanelWindow {
 
         if (paletteProc.running) paletteProc.running = false;
         paletteProc.targetPath = path;
+        // Extract 5 hex swatches directly from matugen 4.2+ JSON output and validate before caching
         paletteProc.command = [
             "bash", "-c",
             "img=\"$1\"; " +
@@ -188,18 +189,16 @@ PanelWindow {
             "h=\"$(stat -c '%s-%Y-%n' \"$img\" 2>/dev/null | cksum | awk '{print $1}')\"; " +
             "cfile=\"$cache_dir/${h}-swatches.json\"; " +
             "if [ -s \"$cfile\" ]; then cat \"$cfile\"; exit 0; fi; " +
-            "tmp_s=\"$(mktemp /tmp/wp-swatch-XXXXXX.jpg)\"; " +
-            "if python3 -c \"import sys; from PIL import Image; im=Image.open(sys.argv[1]).convert('RGB'); im.thumbnail((64,36)); im.save(sys.argv[2], quality=80)\" \"$img\" \"$tmp_s\" 2>/dev/null; then src=\"$tmp_s\"; else src=\"$img\"; fi; " +
-            "json=\"$(matugen image \"$src\" -t scheme-vibrant --source-color-index 0 --resize-filter nearest --json hex --dry-run 2>/dev/null || true)\"; " +
-            "rm -f \"$tmp_s\"; " +
+            "json=\"$(matugen image \"$img\" -t scheme-vibrant --source-color-index 0 --resize-filter nearest --json hex --dry-run 2>/dev/null || true)\"; " +
             "if [ -n \"$json\" ]; then " +
-            "  printf '%s' \"$json\" | jq -c '[" +
-            "    (.colors.surface.default // .colors.surface.dark // .colors.dark.surface // empty)," +
-            "    (.colors.surface_container_high.default // .colors.surface_container_high.dark // .colors.dark.surface_container_high // empty)," +
-            "    (.colors.primary.default // .colors.primary.dark // .colors.dark.primary // empty)," +
-            "    (.colors.secondary.default // .colors.secondary.dark // .colors.dark.secondary // empty)," +
-            "    (.colors.tertiary.default // .colors.tertiary.dark // .colors.dark.tertiary // empty)" +
-            "  ] | map(if type == \"object\" then (.color // empty) else . end)' | tee \"$cfile\"; " +
+            "  out=\"$(printf '%s' \"$json\" | jq -c '[" +
+            "    (.colors.surface.default.color // .colors.surface.dark.color // empty)," +
+            "    (.colors.surface_container_high.default.color // .colors.surface_container_high.dark.color // empty)," +
+            "    (.colors.primary.default.color // .colors.primary.dark.color // empty)," +
+            "    (.colors.secondary.default.color // .colors.secondary.dark.color // empty)," +
+            "    (.colors.tertiary.default.color // .colors.tertiary.dark.color // empty)" +
+            "  ] | select(length == 5 and all(type == \"string\" and startswith(\"#\")))' 2>/dev/null || true)\"; " +
+            "  if [ -n \"$out\" ]; then printf '%s' \"$out\" > \"$cfile\"; printf '%s' \"$out\"; fi; " +
             "fi",
             "bash", path
         ];
