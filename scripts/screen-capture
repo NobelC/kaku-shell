@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# Screen capture and recording helper using fast lossless PNG and Intel VA-API 60fps H.264
 
 ACTION="${1:-region}"
 STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/quickshell"
@@ -7,6 +8,7 @@ STATE_FILE="$STATE_DIR/capture.json"
 PID_FILE="$STATE_DIR/capture-rec.pid"
 SHOT_DIR="${XDG_PICTURES_DIR:-$HOME/Pictures}/Screenshots"
 REC_DIR="${XDG_VIDEOS_DIR:-$HOME/Videos}/Recordings"
+VAAPI_DEV="/dev/dri/renderD128"
 
 mkdir -p "$STATE_DIR" "$SHOT_DIR" "$REC_DIR"
 
@@ -29,6 +31,33 @@ is_recording() {
     rm -f "$PID_FILE"
   fi
   pgrep -x "wf-recorder" >/dev/null 2>&1
+}
+
+# Round slurp geometry width/height down to even numbers for hardware H.264 encoders
+align_even_geom() {
+  local geom="$1"
+  local pos size x y w h
+  pos="${geom%% *}"
+  size="${geom#* }"
+  x="${pos%,*}"
+  y="${pos#*,}"
+  w="${size%x*}"
+  h="${size#*x}"
+  w=$(( w - (w % 2) ))
+  h=$(( h - (h % 2) ))
+  (( w < 2 )) && w=2
+  (( h < 2 )) && h=2
+  printf '%s,%s %sx%s' "$x" "$y" "$w" "$h"
+}
+
+# Build high-quality wf-recorder arguments using Intel VA-API when available
+wf_recorder_args() {
+  local fps="${1:-60}" qp="${2:-18}"
+  if [[ -c "$VAAPI_DEV" ]] && vainfo --display drm --device "$VAAPI_DEV" 2>/dev/null | grep -q "VAProfileH264High.*VAEntrypointEncSlice"; then
+    printf '%s\n' -c h264_vaapi -d "$VAAPI_DEV" -r "$fps" -p "qp=${qp}" -p "quality=1"
+  else
+    printf '%s\n' -c libx264 -r "$fps" -x yuv420p -p "crf=16" -p "preset=veryfast"
+  fi
 }
 
 notify_with_open() {
@@ -88,7 +117,8 @@ cmd_region() {
   [[ -z "$geom" ]] && exit 0
   sleep 0.08
   file="$SHOT_DIR/shot-$(date '+%Y%m%d-%H%M%S').png"
-  grim -g "$geom" "$file"
+  # Use fast lossless PNG compression (-l 1) for instant sharp captures
+  grim -l 1 -g "$geom" "$file"
   wl-copy --type image/png < "$file"
   write_state false "region" "$file" 0
   notify_shot "Region Screenshot" "$file"
@@ -99,9 +129,9 @@ cmd_full() {
   out="$(niri msg --json focused-output 2>/dev/null | jq -r '.name // empty' || true)"
   file="$SHOT_DIR/shot-$(date '+%Y%m%d-%H%M%S').png"
   if [[ -n "$out" ]]; then
-    grim -o "$out" "$file"
+    grim -l 1 -o "$out" "$file"
   else
-    grim "$file"
+    grim -l 1 "$file"
   fi
   wl-copy --type image/png < "$file"
   write_state false "full" "$file" 0
@@ -133,15 +163,17 @@ cmd_record_region() {
   local geom file now
   geom="$(slurp -d -b '#00000088' -c '#ff4444cc' -s '#ff444418' 2>/dev/null)" || exit 0
   [[ -z "$geom" ]] && exit 0
+  geom="$(align_even_geom "$geom")"
   file="$REC_DIR/rec-$(date '+%Y%m%d-%H%M%S').mp4"
   now="$(date +%s)"
-  setsid -f wf-recorder -g "$geom" -f "$file" >/dev/null 2>&1 &
+  mapfile -t enc_args < <(wf_recorder_args 60 18)
+  setsid -f wf-recorder "${enc_args[@]}" -g "$geom" -f "$file" >/dev/null 2>&1 &
   sleep 0.15
   local rpid
   rpid="$(pgrep -n -x wf-recorder || true)"
   [[ -n "$rpid" ]] && echo "$rpid" > "$PID_FILE"
   write_state true "region" "$file" "$now"
-  notify-send -a "Capture" "Recording Region" "Click the bar pill to stop" 2>/dev/null || true
+  notify-send -a "Capture" "Recording Region (60 FPS)" "Click the bar pill to stop" 2>/dev/null || true
 }
 
 cmd_record_full() {
@@ -153,17 +185,18 @@ cmd_record_full() {
   out="$(niri msg --json focused-output 2>/dev/null | jq -r '.name // empty' || true)"
   file="$REC_DIR/rec-$(date '+%Y%m%d-%H%M%S').mp4"
   now="$(date +%s)"
+  mapfile -t enc_args < <(wf_recorder_args 60 18)
   if [[ -n "$out" ]]; then
-    setsid -f wf-recorder -o "$out" -f "$file" >/dev/null 2>&1 &
+    setsid -f wf-recorder "${enc_args[@]}" -o "$out" -f "$file" >/dev/null 2>&1 &
   else
-    setsid -f wf-recorder -f "$file" >/dev/null 2>&1 &
+    setsid -f wf-recorder "${enc_args[@]}" -f "$file" >/dev/null 2>&1 &
   fi
   sleep 0.15
   local rpid
   rpid="$(pgrep -n -x wf-recorder || true)"
   [[ -n "$rpid" ]] && echo "$rpid" > "$PID_FILE"
   write_state true "full" "$file" "$now"
-  notify-send -a "Capture" "Recording Screen" "Click the bar pill to stop" 2>/dev/null || true
+  notify-send -a "Capture" "Recording Screen (60 FPS)" "Click the bar pill to stop" 2>/dev/null || true
 }
 
 cmd_record_gif() {
@@ -174,18 +207,21 @@ cmd_record_gif() {
   local max_sec="${1:-8}" geom ts raw_mp4 gif_file now
   geom="$(slurp -d -b '#00000088' -c '#f9e2afcc' -s '#f9e2af18' 2>/dev/null)" || exit 0
   [[ -z "$geom" ]] && exit 0
+  geom="$(align_even_geom "$geom")"
   ts="$(date '+%Y%m%d-%H%M%S')"
   raw_mp4="/tmp/capture-gif-${ts}.mp4"
   gif_file="$REC_DIR/clip-${ts}.gif"
   now="$(date +%s)"
 
   (
-    timeout -s INT "${max_sec}s" wf-recorder -g "$geom" -f "$raw_mp4" >/dev/null 2>&1 || true
+    mapfile -t enc_args < <(wf_recorder_args 30 18)
+    timeout -s INT "${max_sec}s" wf-recorder "${enc_args[@]}" -g "$geom" -f "$raw_mp4" >/dev/null 2>&1 || true
     rm -f "$PID_FILE"
     if [[ -s "$raw_mp4" ]]; then
       write_state true "gif-encode" "$gif_file" "$now"
+      # Encode sharp 20fps GIF up to 1280px wide with high-precision Lanczos and Sierra2 dithering
       ffmpeg -y -i "$raw_mp4" \
-        -vf "fps=15,scale='min(960,iw)':-1:flags=lanczos,split[s0][s1];[s0]palettegen=stats_mode=diff[p];[s1][p]paletteuse=dither=bayer" \
+        -vf "fps=20,scale='min(1280,iw)':-1:flags=lanczos+accurate_rnd,split[s0][s1];[s0]palettegen=stats_mode=diff[p];[s1][p]paletteuse=dither=sierra2_4a" \
         "$gif_file" >/dev/null 2>&1 || true
       rm -f "$raw_mp4"
     fi
