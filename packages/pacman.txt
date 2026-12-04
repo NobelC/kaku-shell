@@ -24,9 +24,11 @@ eza
 fastfetch
 fd
 firewalld
+frei0r-plugins
 fzf
 ghostty
 git
+git-lfs
 github-cli
 gopls
 gparted
@@ -38,6 +40,7 @@ imagemagick
 intel-media-driver
 intel-ucode
 jq
+kdenlive
 keepassxc
 less
 libayatana-appindicator

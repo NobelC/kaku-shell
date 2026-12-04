@@ -11,7 +11,15 @@ if [[ -z "$focused" || "$focused" == "$INTERNAL" ]]; then
   if [[ "$ACTION" == "up" ]]; then
     brightnessctl --class=backlight set "+${STEP}%" >/dev/null 2>&1
   else
-    brightnessctl --class=backlight set "${STEP}%-" >/dev/null 2>&1
+    # Clamp brightness decrease to a minimum floor of 5%
+    cur="$(brightnessctl --class=backlight get)"
+    max="$(brightnessctl --class=backlight max)"
+    delta=$(( (max * STEP + 50) / 100 ))
+    (( delta < 1 )) && delta=1
+    min_raw=$(( (max * 5 + 99) / 100 ))
+    next_raw=$(( cur - delta ))
+    (( next_raw < min_raw )) && next_raw=$min_raw
+    brightnessctl --class=backlight set "$next_raw" >/dev/null 2>&1
   fi
 else
   # External monitor via DDC/CI (lock prevents collisions on rapid key presses)

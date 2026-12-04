@@ -14,7 +14,7 @@ PanelWindow {
 
     readonly property int shadowSize: Theme.shadowOffset !== undefined ? Theme.shadowOffset : 3
     readonly property int cardHeight: 40
-    readonly property real cardWidth: Math.min(380, Math.max(220, contentRow.implicitWidth + 28))
+    readonly property real cardWidth: isBarMode ? 248 : Math.min(380, Math.max(220, contentRow.implicitWidth + 28))
 
     implicitWidth: cardWidth + (shadowSize * 2)
     implicitHeight: cardHeight
@@ -178,12 +178,12 @@ PanelWindow {
             function onIsShownChanged() { cardWrapper.syncOsdSeam(); }
         }
 
-        // Right-side hard offset shadow flush with bottom edge
+        // Right-side hard offset shadow lowered vertically and flush with bottom edge
         Rectangle {
             x: osdWindow.shadowSize * 2
-            y: 0
+            y: osdWindow.shadowSize
             width: osdWindow.cardWidth
-            height: osdWindow.cardHeight
+            height: Math.max(0, osdWindow.cardHeight - osdWindow.shadowSize)
             radius: Theme.radius
             color: osdWindow.osdAccentColor()
 
@@ -235,10 +235,10 @@ PanelWindow {
                 anchors.centerIn: parent
                 spacing: 10
 
-                // Inverted mode badge
+                // Inverted mode badge with fixed width in bar mode
                 Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
-                    implicitWidth: badgeRow.implicitWidth + 12
+                    implicitWidth: osdWindow.isBarMode ? 52 : (badgeRow.implicitWidth + 12)
                     implicitHeight: 24
                     radius: Theme.radius
                     color: osdWindow.osdAccentColor()
