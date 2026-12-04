@@ -88,7 +88,7 @@ do_suspend() {
   is_inhibited && exit 0
   on_battery || exit 0
   qs ipc call lock lock >/dev/null 2>&1 || true
-  sleep 0.35
+  sleep 0.5
   systemctl suspend
 }
 
@@ -103,7 +103,7 @@ start_swayidle() {
         resume               "$0 dpms-on" \
       timeout "$BAT_LOCK"    "$0 lock" \
       timeout "$BAT_SUSPEND" "$0 suspend" \
-      before-sleep           "qs ipc call lock lock" \
+      before-sleep           "qs ipc call lock lock && sleep 0.5" \
       after-resume           "$0 dpms-on" &
   else
     swayidle -w \
@@ -112,7 +112,7 @@ start_swayidle() {
       timeout "$AC_DPMS"     "$0 dpms-off" \
         resume               "$0 dpms-on" \
       timeout "$AC_LOCK"     "$0 lock" \
-      before-sleep           "qs ipc call lock lock" \
+      before-sleep           "qs ipc call lock lock && sleep 0.5" \
       after-resume           "$0 dpms-on" &
   fi
 }

@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Stop stale clipboard watchers before starting clean instances
+pkill -x wl-paste 2>/dev/null || true
+pkill -x wl-clip-persist 2>/dev/null || true
+sleep 0.1
+
+# Store text and binary selections in cliphist using a single watcher
+setsid -f wl-paste --watch cliphist store >/dev/null 2>&1
+
+# Keep clipboard contents alive after source window closes
+if command -v wl-clip-persist >/dev/null 2>&1; then
+  setsid -f wl-clip-persist --clipboard regular --reconnect-tries 0 >/dev/null 2>&1
+fi

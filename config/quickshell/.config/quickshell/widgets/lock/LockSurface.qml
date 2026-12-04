@@ -50,7 +50,7 @@ Item {
         property: "unlockProgress"
         from: 0.0
         to: 1.0
-        duration: 1000
+        duration: 650
         easing.type: Easing.Linear
     }
 
@@ -74,31 +74,27 @@ Item {
         root.lit = a;
     }
 
-    // CRT scanline micro-glitch on open (3 frames)
-    property int glitchFrame: 0
+    // Smooth 60fps CRT glitch animation on open
+    property real glitchProgress: 0.0
+    readonly property bool glitchActive: glitchProgress > 0.0 && glitchProgress < 1.0
 
-    Timer {
-        id: glitchTimer
-        interval: 38
-        repeat: true
-        onTriggered: {
-            if (root.glitchFrame >= 3) {
-                root.glitchFrame = 0;
-                stop();
-            } else {
-                root.glitchFrame += 1;
-                glitchOverlay.requestPaint();
-            }
-        }
+    NumberAnimation {
+        id: glitchAnim
+        target: root
+        property: "glitchProgress"
+        from: 0.001
+        to: 1.0
+        duration: 240
+        easing.type: Easing.OutCubic
     }
 
     focus: true
     Component.onCompleted: {
         forceActiveFocus();
-        appear.start();
-        root.glitchFrame = 1;
-        glitchOverlay.requestPaint();
-        glitchTimer.restart();
+        Qt.callLater(function() {
+            appear.restart();
+            glitchAnim.restart();
+        });
     }
 
     // Keyboard input
@@ -122,6 +118,7 @@ Item {
     SystemClock {
         id: clock
         precision: SystemClock.Seconds
+        enabled: LockState.locked
     }
 
     // Background: solid base, dimmed wallpaper, and technical grid
@@ -135,9 +132,12 @@ Item {
         anchors.fill: parent
         source: root.wallpaper !== "" ? "file://" + root.wallpaper : ""
         fillMode: Image.PreserveAspectCrop
-        asynchronous: false
+        asynchronous: true
         cache: true
+        sourceSize: Qt.size(960, 540)
         opacity: status === Image.Ready ? 0.22 : 0.0
+
+        Behavior on opacity { NumberAnimation { duration: 180 } }
     }
 
     Rectangle {
@@ -211,7 +211,7 @@ Item {
     Item {
         id: content
         anchors.fill: parent
-        x: root.glitchFrame === 1 ? -4 : (root.glitchFrame === 2 ? 3 : 0)
+        x: root.glitchActive ? Math.sin(root.glitchProgress * Math.PI * 6) * (1.0 - root.glitchProgress) * 9 : 0
         opacity: 0
 
         NumberAnimation {
@@ -709,9 +709,11 @@ Item {
 
                                 Behavior on border.color { ColorAnimation { duration: 140 } }
 
-                                // Mode A: Random passkey cells
-                                Row {
-                                    anchors.centerIn: parent
+                                // Mode A: Random passkey cells matching unlock bar dimensions
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.margins: 8
+                                    spacing: 4
                                     visible: !root.isUnlocking
 
                                     Repeater {
@@ -720,23 +722,21 @@ Item {
                                         Item {
                                             id: slot
                                             required property int index
-                                            width: root.cellW
-                                            height: root.boxHeight
+                                            Layout.fillWidth: true
+                                            Layout.fillHeight: true
                                             readonly property bool filled: root.lit.indexOf(slot.index) >= 0
 
                                             Rectangle {
                                                 anchors.centerIn: parent
-                                                width: 4
-                                                height: 4
+                                                width: 6
+                                                height: 6
                                                 radius: root.uiRadius
                                                 color: Theme.muted
                                                 opacity: slot.filled ? 0 : 0.45
                                             }
 
                                             Rectangle {
-                                                anchors.centerIn: parent
-                                                width: 12
-                                                height: 26
+                                                anchors.fill: parent
                                                 radius: root.uiRadius
                                                 color: root.isError ? Theme.warn : Theme.accent
                                                 scale: slot.filled ? 1.0 : 0.0
@@ -953,49 +953,57 @@ Item {
         }
     }
 
-    // Ephemeral CRT overlay (0% CPU at idle)
-    Canvas {
+    // GPU-accelerated CRT glitch bands (0% CPU at idle)
+    Item {
         id: glitchOverlay
         anchors.fill: parent
         z: 99
-        visible: root.glitchFrame > 0
-        antialiasing: false
+        visible: root.glitchActive
+        opacity: 1.0 - root.glitchProgress
 
-        onPaint: {
-            const ctx = getContext("2d");
-            ctx.clearRect(0, 0, width, height);
-            if (root.glitchFrame <= 0) return;
+        Rectangle {
+            y: parent.height * (0.14 + root.glitchProgress * 0.08)
+            x: parent.width * (0.04 * Math.sin(root.glitchProgress * 18))
+            width: parent.width
+            height: 3
+            color: Theme.accent
+            opacity: 0.45
+        }
 
-            // 1. Scanlines horizontales finas
-            ctx.fillStyle = Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.35).toString();
-            for (let y = 0; y < height; y += 3) {
-                ctx.fillRect(0, y, width, 1);
-            }
+        Rectangle {
+            y: parent.height * (0.36 - root.glitchProgress * 0.06)
+            x: parent.width * (0.12 - 0.05 * Math.cos(root.glitchProgress * 15))
+            width: parent.width * 0.76
+            height: 8
+            color: Theme.text
+            opacity: 0.20
+        }
 
-            // 2. Bandas de ruido horizontal tipo terminal CRT
-            const bands = root.glitchFrame === 1
-                ? [
-                    { y: 0.14, h: 3,  x: 0.00, w: 1.00, c: Theme.accent, a: 0.35 },
-                    { y: 0.36, h: 10, x: 0.12, w: 0.72, c: Theme.text,   a: 0.18 },
-                    { y: 0.52, h: 2,  x: 0.00, w: 1.00, c: Theme.accent, a: 0.55 },
-                    { y: 0.68, h: 6,  x: 0.25, w: 0.58, c: Theme.bg,     a: 0.75 },
-                    { y: 0.84, h: 3,  x: 0.05, w: 0.85, c: Theme.text,   a: 0.22 }
-                  ]
-                : (root.glitchFrame === 2
-                    ? [
-                        { y: 0.24, h: 2, x: 0.00, w: 1.00, c: Theme.text,   a: 0.28 },
-                        { y: 0.48, h: 5, x: 0.18, w: 0.64, c: Theme.accent, a: 0.30 },
-                        { y: 0.73, h: 2, x: 0.00, w: 1.00, c: Theme.accent, a: 0.40 }
-                      ]
-                    : [
-                        { y: 0.50, h: 2, x: 0.00, w: 1.00, c: Theme.accent, a: 0.22 }
-                      ]);
+        Rectangle {
+            y: parent.height * (0.52 + root.glitchProgress * 0.11)
+            x: 0
+            width: parent.width
+            height: 2
+            color: Theme.accent
+            opacity: 0.65
+        }
 
-            for (let i = 0; i < bands.length; i++) {
-                const b = bands[i];
-                ctx.fillStyle = Qt.rgba(b.c.r, b.c.g, b.c.b, b.a).toString();
-                ctx.fillRect(width * b.x, height * b.y, width * b.w, b.h);
-            }
+        Rectangle {
+            y: parent.height * (0.68 - root.glitchProgress * 0.09)
+            x: parent.width * (0.22 + 0.06 * Math.sin(root.glitchProgress * 21))
+            width: parent.width * 0.60
+            height: 6
+            color: Theme.bg
+            opacity: 0.78
+        }
+
+        Rectangle {
+            y: parent.height * (0.84 - root.glitchProgress * 0.05)
+            x: parent.width * 0.05
+            width: parent.width * 0.88
+            height: 3
+            color: Theme.text
+            opacity: 0.26
         }
     }
 }

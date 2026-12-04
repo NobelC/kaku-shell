@@ -50,16 +50,13 @@ BarDrawer {
             Niri.closeBarMenu();
 
             // Wait for overlay keyboard focus release so Wayland accepts wl-copy ownership
+            // Restore selected entry into Wayland clipboard after overlay closes
             Quickshell.execDetached([
                 "bash", "-c",
-                "sleep 0.08; line=$(cliphist list | awk -F'\t' -v id=\"$1\" '$1==id {print; exit}'); " +
+                "sleep 0.1; line=$(cliphist list | awk -F'\t' -v id=\"$1\" '$1==id {print; exit}'); " +
                 "[ -z \"$line\" ] && exit 1; " +
-                "if [ \"$2\" = \"1\" ]; then " +
-                "  printf '%s\n' \"$line\" | cliphist decode | wl-copy --type image/png; " +
-                "else " +
-                "  printf '%s\n' \"$line\" | cliphist decode | wl-copy; " +
-                "fi",
-                "bash", targetId, isImg ? "1" : "0"
+                "printf '%s\n' \"$line\" | cliphist decode | wl-copy",
+                "bash", targetId
             ]);
         }
 

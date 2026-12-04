@@ -70,9 +70,10 @@ Singleton {
     // Unlock transition timer
     Timer {
         id: unlockTimer
-        interval: 1150
+        interval: 750
         repeat: false
         onTriggered: {
+            root.buffer = "";
             root.status = "idle";
             root.message = "";
             root.locked = false;
@@ -83,7 +84,6 @@ Singleton {
     function lock() {
         if (locked) return;
         unlockTimer.stop();
-        refreshWallpaper();
         buffer = "";
         status = "idle";
         message = "";
