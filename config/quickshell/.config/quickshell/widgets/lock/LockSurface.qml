@@ -24,11 +24,14 @@ Item {
     property int boxHeight: 58
     readonly property int typed: LockState.buffer.length
     readonly property string wallpaper: LockState.currentWallpaper
-    readonly property bool isError: LockState.status === "error"
+    property bool drainingError: false
+    readonly property bool isError: LockState.status === "error" || drainingError
     readonly property bool isUnlocking: LockState.unlocking
+    property color stateAccent: isError ? Theme.warn : Theme.accent
+    Behavior on stateAccent { ColorAnimation { duration: 120 } }
     readonly property color activeStroke: isError
-        ? Theme.warn
-        : (isUnlocking || root.typed > 0 || LockState.busy ? Theme.accent : Theme.text)
+        ? stateAccent
+        : (isUnlocking || root.typed > 0 || LockState.busy ? stateAccent : Theme.text)
 
     // Animated unlock progress inside passBox
     property real unlockProgress: 0.0
@@ -59,7 +62,35 @@ Item {
     readonly property var enMonths: ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
 
     property var lit: []
+
+    // Drain typed pills in FIFO insertion order when authentication fails
+    Timer {
+        id: errorDrainTimer
+        interval: 55
+        repeat: true
+        onTriggered: {
+            if (root.lit.length > 0) {
+                let a = root.lit.slice();
+                a.shift();
+                root.lit = a;
+            }
+            if (root.lit.length === 0) {
+                stop();
+                root.drainingError = false;
+            }
+        }
+    }
+
     onTypedChanged: {
+        // Keep pills intact when buffer clears due to error so FIFO drain can animate them
+        if (root.typed === 0 && (LockState.status === "error" || root.drainingError)) {
+            return;
+        }
+        if (root.drainingError && root.typed > 0) {
+            errorDrainTimer.stop();
+            root.drainingError = false;
+            root.lit = [];
+        }
         let a = root.lit.slice();
         const target = Math.min(root.typed, root.capacity);
         while (a.length > target)
@@ -156,6 +187,7 @@ Item {
             function onTextChanged() { gridCanvas.requestPaint(); }
             function onBgChanged() { gridCanvas.requestPaint(); }
             function onAccentChanged() { gridCanvas.requestPaint(); }
+            function onStateAccentChanged() { gridCanvas.requestPaint(); }
         }
 
         onWidthChanged: requestPaint()
@@ -181,7 +213,7 @@ Item {
             }
             ctx.stroke();
 
-            ctx.strokeStyle = Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.28).toString();
+            ctx.strokeStyle = Qt.rgba(root.stateAccent.r, root.stateAccent.g, root.stateAccent.b, 0.28).toString();
             ctx.beginPath();
             for (let x = major; x < width; x += major) {
                 for (let y = major; y < height; y += major) {
@@ -200,7 +232,7 @@ Item {
         anchors.bottom: parent.bottom
         anchors.left: parent.left
         width: 240
-        dotColor: Theme.accent
+        dotColor: root.stateAccent
         dotOpacity: 0.14
         spacing: 9
         dotRadius: 1.4
@@ -273,7 +305,7 @@ Item {
                     radius: root.uiRadius
                     color: "transparent"
                     border.width: 1
-                    border.color: Theme.accentSoft
+                    border.color: root.stateAccentSoft
                     opacity: 0.65
                 }
 
@@ -368,6 +400,10 @@ Item {
                 target: LockState
                 function onFailed() {
                     shake.restart();
+                    if (root.lit.length > 0) {
+                        root.drainingError = true;
+                        errorDrainTimer.restart();
+                    }
                 }
             }
 
@@ -378,7 +414,7 @@ Item {
                 width: mainCard.width
                 height: mainCard.height
                 radius: root.uiRadius
-                color: root.isError ? Theme.warn : Theme.accent
+                color: root.stateAccent
 
                 Behavior on color { ColorAnimation { duration: 140 } }
             }
@@ -408,7 +444,7 @@ Item {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 36
                         radius: root.uiRadius
-                        color: root.isError ? Theme.warn : Theme.accent
+                        color: root.stateAccent
                         clip: true
 
                         Behavior on color { ColorAnimation { duration: 140 } }
@@ -472,7 +508,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             text: root.isError ? "警告" : (LockState.busy ? "認証" : "端末待機")
                             textColor: root.isError ? Theme.warn : Theme.muted
-                            barColor: root.isError ? Theme.warn : Theme.accent
+                            barColor: root.stateAccent
                             fontSize: 10
                         }
 
@@ -482,7 +518,7 @@ Item {
                             anchors.top: parent.top
                             anchors.topMargin: 14
                             kanji: root.isError ? "拒否" : (LockState.busy ? "検証" : "極秘")
-                            stampColor: root.isError ? Theme.warn : Theme.accent
+                            stampColor: root.stateAccent
                             stampSize: 32
                             stampRotation: -5
                         }
@@ -523,8 +559,8 @@ Item {
                                         anchors.verticalCenter: parent.verticalCenter
                                         spacing: 16
 
-                                        Rectangle { width: 10; height: 10; radius: root.uiRadius; color: Theme.accent }
-                                        Rectangle { width: 10; height: 10; radius: root.uiRadius; color: Theme.accent }
+                                        Rectangle { width: 10; height: 10; radius: root.uiRadius; color: root.stateAccent; Behavior on color { ColorAnimation { duration: 140 } } }
+                                        Rectangle { width: 10; height: 10; radius: root.uiRadius; color: root.stateAccent; Behavior on color { ColorAnimation { duration: 140 } } }
                                     }
 
                                     FlipDigit {
@@ -659,7 +695,7 @@ Item {
                                     implicitWidth: idTag.implicitWidth + 10
                                     implicitHeight: 20
                                     radius: root.uiRadius
-                                    color: root.isUnlocking ? Theme.accent : Theme.accentSoft
+                                    color: root.isError ? Theme.warn : (root.isUnlocking ? Theme.accent : Theme.accentSoft)
 
                                     Text {
                                         id: idTag
@@ -704,12 +740,12 @@ Item {
                                 border.width: root.uiBorder
                                 border.color: root.isError
                                     ? Theme.warn
-                                    : (root.isUnlocking || root.typed > 0 || LockState.busy ? Theme.accent : Theme.border)
+                                    : (root.isUnlocking || root.typed > 0 || LockState.busy ? root.stateAccent : Theme.border)
                                 clip: true
 
                                 Behavior on border.color { ColorAnimation { duration: 140 } }
 
-                                // Mode A: Random passkey cells matching unlock bar dimensions
+                                // Mode A: Random passkey cells with neo-brutalist border
                                 RowLayout {
                                     anchors.fill: parent
                                     anchors.margins: 8
@@ -738,10 +774,13 @@ Item {
                                             Rectangle {
                                                 anchors.fill: parent
                                                 radius: root.uiRadius
-                                                color: root.isError ? Theme.warn : Theme.accent
+                                                color: root.stateAccent
+                                                border.width: root.uiBorder
+                                                border.color: Theme.text
                                                 scale: slot.filled ? 1.0 : 0.0
                                                 opacity: slot.filled ? 1.0 : 0.0
 
+                                                Behavior on color { ColorAnimation { duration: 100 } }
                                                 Behavior on scale {
                                                     NumberAnimation {
                                                         duration: 110
@@ -756,7 +795,7 @@ Item {
                                     }
                                 }
 
-                                // Mode B: Segmented unlock progress bar
+                                // Mode B: Segmented unlock progress bar with matching border
                                 RowLayout {
                                     anchors.fill: parent
                                     anchors.margins: 8
@@ -768,10 +807,13 @@ Item {
 
                                         Rectangle {
                                             required property int index
+                                            readonly property bool activeBlock: index < root.litUnlockBlocks
                                             Layout.fillWidth: true
                                             Layout.fillHeight: true
                                             radius: root.uiRadius
-                                            color: index < root.litUnlockBlocks ? Theme.accent : Theme.cardAlt
+                                            color: activeBlock ? Theme.accent : Theme.cardAlt
+                                            border.width: root.uiBorder
+                                            border.color: activeBlock ? Theme.text : Theme.border
                                         }
                                     }
                                 }
@@ -827,7 +869,7 @@ Item {
                 radius: root.uiRadius
                 color: Theme.card
                 border.width: root.uiBorder
-                border.color: root.isUnlocking ? Theme.accent : Theme.border
+                border.color: root.isError ? Theme.warn : (root.isUnlocking ? Theme.accent : Theme.border)
                 clip: true
 
                 Row {

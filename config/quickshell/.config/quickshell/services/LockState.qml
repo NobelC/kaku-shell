@@ -131,16 +131,16 @@ Singleton {
                 root.message = "";
                 unlockTimer.restart();
             } else {
-                root.buffer = "";
                 root.status = "error";
+                root.buffer = "";
                 root.message = result === PamResult.MaxTries ? "Too many attempts" : "Incorrect password";
                 root.failed();
             }
         }
 
         onError: err => {
-            root.buffer = "";
             root.status = "error";
+            root.buffer = "";
             root.message = "Authentication error";
             root.failed();
         }
