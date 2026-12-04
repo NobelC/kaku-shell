@@ -75,37 +75,27 @@ PanelWindow {
                 ColorAnimation { duration: Theme.animMedium }
             }
 
-            // Continuous bottom border when no drawer is open
+            // Continuous bottom border kept always visible to prevent left-edge flicker
             Rectangle {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
                 height: Theme.borderWidth
                 color: Theme.text
-                visible: !barWindow.drawerOnThisScreen
 
                 Behavior on color { ColorAnimation { duration: Theme.animMedium } }
             }
 
-            // Left border segment when a drawer is open
+            // Seam cutout matching active drawer opening
             Rectangle {
-                anchors.left: parent.left
+                x: Math.max(0, Niri.activeBarDrawerX)
                 anchors.bottom: parent.bottom
-                width: Math.max(0, Niri.activeBarDrawerX)
+                width: barWindow.drawerOnThisScreen ? Math.max(0, Niri.activeBarDrawerWidth) : 0
                 height: Theme.borderWidth
-                color: Theme.text
-                visible: barWindow.drawerOnThisScreen
-            }
+                color: Theme.bg
+                visible: width > 0
 
-            // Right border segment when a drawer is open
-            Rectangle {
-                anchors.left: parent.left
-                anchors.leftMargin: Niri.activeBarDrawerX + Niri.activeBarDrawerWidth
-                anchors.right: parent.right
-                anchors.bottom: parent.bottom
-                height: Theme.borderWidth
-                color: Theme.text
-                visible: barWindow.drawerOnThisScreen
+                Behavior on color { ColorAnimation { duration: Theme.animMedium } }
             }
         }
 

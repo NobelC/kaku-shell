@@ -60,7 +60,7 @@ PanelWindow {
     FocusScope {
         id: keyScope
         anchors.fill: parent
-        enabled: drawerWindow.visible
+        enabled: drawerWindow.isOpen || drawerContainer.height > 0.5
         focus: drawerWindow.isOpen
 
         Keys.onEscapePressed: event => {
@@ -110,8 +110,8 @@ PanelWindow {
             }
 
             width: drawerWindow.effectiveWidth + drawerWindow.shadowSize
-            height: drawerWindow.isOpen ? (drawerWindow.targetHeight + drawerWindow.shadowSize) : 0
-            visible: height > 0.5
+            height: (drawerWindow.isOpen && drawerWindow.width > 0) ? (drawerWindow.targetHeight + drawerWindow.shadowSize) : 0
+            visible: height > 0.5 && drawerWindow.width > 0
             clip: true
 
             Behavior on height {
@@ -124,10 +124,17 @@ PanelWindow {
             // Update seam gap on state and horizontal geometry changes instead of every height tick
             function syncSeamGap() {
                 if (drawerWindow.isOpen) {
+                    const fullW = drawerWindow.screen
+                        ? Math.max(0, drawerWindow.screen.width - (Theme.borderWidth * 2))
+                        : drawerWindow.width;
+                    if (fullW < drawerContainer.width) return;
+                    const resolvedX = useCenter
+                        ? Math.round((fullW - drawerContainer.width) / 2)
+                        : (useAnchor ? anchoredLeft : Math.max(0, fullW - drawerContainer.width - Math.max(sidePad, drawerWindow.rightOffset)));
                     Niri.activeBarDrawerScreen = (drawerWindow.screen && drawerWindow.screen.name) ? drawerWindow.screen.name : "";
-                    Niri.activeBarDrawerX = Theme.borderWidth + drawerContainer.x + Theme.borderWidth;
+                    Niri.activeBarDrawerX = Theme.borderWidth + Math.max(0, resolvedX) + Theme.borderWidth;
                     Niri.activeBarDrawerWidth = Math.max(0, drawerWindow.effectiveWidth - (Theme.borderWidth * 2));
-                } else if (Niri.activeBarMenu === "") {
+                } else if (!drawerWindow.isOpen && Niri.activeBarMenu === "") {
                     Niri.activeBarDrawerWidth = 0;
                     Niri.activeBarDrawerScreen = (drawerWindow.screen && drawerWindow.screen.name) ? drawerWindow.screen.name : "";
                 }
@@ -196,7 +203,7 @@ PanelWindow {
 
             Item {
                 id: innerContent
-                visible: drawerWindow.visible
+                visible: drawerContainer.visible
                 anchors {
                     bottom: drawerBody.bottom
                     left: drawerBody.left
