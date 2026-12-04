@@ -280,3 +280,10 @@ button[data-testid="control-button-playpause"] svg,
 ::-webkit-scrollbar-thumb:hover {
   background: var(--spice-button) !important;
 }
+
+/* Disable looping video canvas to cut renderer CPU and RAM */
+video,
+[data-testid="canvas-video"],
+.main-nowPlayingView-canvasContainer {
+  display: none !important;
+}
