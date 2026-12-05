@@ -26,6 +26,10 @@ input {
         accel-profile "flat"
         accel-speed 0.2
     }
+
+    // Switch monitor and window focus under pointer without scrolling view
+    focus-follows-mouse max-scroll-amount="0%"
+
 }
 
 // Cursor theme

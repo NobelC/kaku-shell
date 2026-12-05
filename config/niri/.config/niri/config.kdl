@@ -2,6 +2,7 @@
 include "modules/01-input.kdl"
 include "modules/02-outputs.kdl"
 include "modules/03-layout.kdl"
+include "modules/04-animations.kdl"
 include "modules/05-window-rules.kdl"
 include "modules/06-binds-system.kdl"
 include "modules/07-binds-user.kdl"
