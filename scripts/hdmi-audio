@@ -1,0 +1,294 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Normalized HDMI audio switcher for PipeWire + WirePlumber + ALSA
+# Usage: hdmi-audio [on|off|toggle|auto|status] [--force]
+
+CMD="${1:-status}"
+FORCE="0"
+for arg in "$@"; do
+  [[ "$arg" == "--force" ]] && FORCE="1"
+done
+
+drm_hdmi_connected() {
+  local p
+  for p in /sys/class/drm/card*-HDMI-*/status /sys/class/drm/card*-DP-*/status; do
+    [[ -e "$p" ]] || continue
+    [[ "$(cat "$p" 2>/dev/null || true)" == "connected" ]] && return 0
+  done
+  return 1
+}
+
+# Detect target ALSA card number and PCM device id for connected HDMI/DP audio
+detect_hdmi_alsa() {
+  local eld card_dir card_id dev_id best_card="" best_dev="" best_name=""
+  local present valid mname
+
+  # 1. Prefer ELD entries with monitor_present=1 and eld_valid=1
+  for eld in /proc/asound/card*/eld*; do
+    [[ -e "$eld" ]] || continue
+    present="$(awk '/^monitor_present/{print $2; exit}' "$eld" 2>/dev/null || echo 0)"
+    valid="$(awk '/^eld_valid/{print $2; exit}' "$eld" 2>/dev/null || echo 0)"
+    mname="$(awk '/^monitor_name/{sub(/^monitor_name[[:space:]]+/, ""); print; exit}' "$eld" 2>/dev/null || true)"
+    [[ "$present" == "1" ]] || continue
+
+    card_dir="${eld%/eld*}"
+    card_id="${card_dir##*card}"
+
+    # Match card + monitor name against aplay -l to get exact PCM device number
+    dev_id=""
+    if [[ -n "$mname" ]]; then
+      dev_id="$(aplay -l 2>/dev/null | awk -v c="card ${card_id}:" -v n="$mname" '
+        index($0, c) == 1 && index($0, n) > 0 {
+          if (match($0, /device [0-9]+:/)) {
+            d = substr($0, RSTART + 7, RLENGTH - 8);
+            print d; exit
+          }
+        }')"
+    fi
+    if [[ -z "$dev_id" ]]; then
+      dev_id="$(aplay -l 2>/dev/null | awk -v c="card ${card_id}:" '
+        index($0, c) == 1 && /HDMI|DisplayPort/ {
+          if (match($0, /device [0-9]+:/)) {
+            d = substr($0, RSTART + 7, RLENGTH - 8);
+            print d; exit
+          }
+        }')"
+    fi
+
+    if [[ "$valid" == "1" && -n "$dev_id" ]]; then
+      printf '%s\t%s\t%s\n' "$card_id" "$dev_id" "${mname:-HDMI}"
+      return 0
+    fi
+    if [[ -z "$best_card" && -n "$dev_id" ]]; then
+      best_card="$card_id"
+      best_dev="$dev_id"
+      best_name="${mname:-HDMI}"
+    fi
+  done
+
+  if [[ -n "$best_card" ]]; then
+    printf '%s\t%s\t%s\n' "$best_card" "$best_dev" "$best_name"
+    return 0
+  fi
+
+  # 2. Fallback when TV sends no ELD (--force or connected DRM port)
+  if [[ "$FORCE" == "1" ]] || drm_hdmi_connected; then
+    local fallback
+    fallback="$(aplay -l 2>/dev/null | awk '
+      /^card [0-9]+:.*(HDMI|DisplayPort)/ {
+        c = ""; d = "";
+        if (match($0, /card [0-9]+:/)) c = substr($0, RSTART + 5, RLENGTH - 6);
+        if (match($0, /device [0-9]+:/)) d = substr($0, RSTART + 7, RLENGTH - 8);
+        if (c != "" && d != "") { print c "\t" d "\tHDMI-FORCED"; exit }
+      }')"
+    if [[ -n "$fallback" ]]; then
+      printf '%s\n' "$fallback"
+      return 0
+    fi
+  fi
+
+  return 1
+}
+
+# Find PipeWire card name owning the given ALSA card number
+find_pw_card() {
+  local target_alsa="$1"
+  pactl list cards 2>/dev/null | awk -v target="$target_alsa" '
+    /^Card #/ { name = ""; matched = 0 }
+    /^[[:space:]]*Name:[[:space:]]*/ { sub(/^[[:space:]]*Name:[[:space:]]*/, ""); name = $0 }
+    /alsa\.card = / {
+      gsub(/.*alsa\.card = "|".*/, "")
+      if ($0 == target && name != "") { print name; exit }
+    }'
+}
+
+# Unmute all ALSA IEC958 digital switches on the card
+unmute_iec958() {
+  local card_id="$1"
+  local numid
+  while IFS= read -r numid; do
+    [[ -n "$numid" ]] || continue
+    amixer -c "$card_id" cset "$numid" on >/dev/null 2>&1 || true
+  done < <(amixer -c "$card_id" contents 2>/dev/null | awk -F',' '/IEC958 Playback Switch/ {print $1}')
+}
+
+# Unmute internal analog speakers when returning to laptop audio
+unmute_analog() {
+  local card_id="$1"
+  amixer -c "$card_id" sset Master unmute >/dev/null 2>&1 || true
+  amixer -c "$card_id" sset Speaker unmute >/dev/null 2>&1 || true
+  amixer -c "$card_id" sset 'Auto-Mute Mode' Disabled >/dev/null 2>&1 || true
+}
+
+# Find PipeWire HDMI sink for card and PCM device
+find_hdmi_sink() {
+  local pw_card="$1" dev_id="$2"
+  local card_base="${pw_card#alsa_card.}"
+  local sink=""
+
+  # Prefer exact pro-audio PCM node (e.g. .pro-output-3)
+  sink="$(pactl list short sinks 2>/dev/null | awk -v b="$card_base" -v d="pro-output-${dev_id}" '
+    index($2, b) > 0 && index($2, d) > 0 { print $2; exit }')"
+  [[ -n "$sink" ]] && { printf '%s\n' "$sink"; return 0; }
+
+  # Fallback to standard hdmi-stereo / displayport sink on the same card
+  sink="$(pactl list short sinks 2>/dev/null | awk -v b="$card_base" '
+    index($2, b) > 0 && tolower($2) ~ /(hdmi|displayport)/ { print $2; exit }')"
+  [[ -n "$sink" ]] && { printf '%s\n' "$sink"; return 0; }
+
+  # Last resort: any HDMI sink
+  pactl list short sinks 2>/dev/null | awk 'tolower($2) ~ /(hdmi|displayport)/ { print $2; exit }'
+}
+
+# Find internal analog speaker sink
+find_analog_sink() {
+  local sink=""
+  sink="$(pactl list short sinks 2>/dev/null | awk '/pro-output-0$/ { print $2; exit }')"
+  [[ -n "$sink" ]] && { printf '%s\n' "$sink"; return 0; }
+  pactl list short sinks 2>/dev/null | awk '/alsa_output\..*analog/ { print $2; exit }'
+}
+
+# Move all active playback streams to target sink
+move_streams_to() {
+  local target="$1" id
+  pactl set-sink-mute "$target" 0 >/dev/null 2>&1 || true
+  pactl set-default-sink "$target" >/dev/null 2>&1 || true
+  while IFS= read -r id; do
+    [[ -n "$id" ]] || continue
+    pactl move-sink-input "$id" "$target" >/dev/null 2>&1 || true
+  done < <(pactl list short sink-inputs 2>/dev/null | awk '{print $1}')
+}
+
+# Pick best available HDMI card profile if pro-audio does not expose the sink
+find_fallback_hdmi_profile() {
+  local pw_card="$1"
+  pactl list cards 2>/dev/null | awk -v cname="$pw_card" '
+    /^Card #/ { in_card = 0; in_prof = 0 }
+    /^[[:space:]]*Name:[[:space:]]*/ {
+      val = $0; sub(/^[[:space:]]*Name:[[:space:]]*/, "", val);
+      if (val == cname) in_card = 1
+    }
+    in_card && /^[[:space:]]*Profiles:/ { in_prof = 1; next }
+    in_card && in_prof && /^[[:space:]]*Active Profile:/ { exit }
+    in_card && in_prof && /output:hdmi-stereo/ && !/available: no/ {
+      prof = $1; sub(/:$/, "", prof);
+      if (prof ~ /input:analog-stereo/) { print prof; found = 1; exit }
+      if (first == "") first = prof
+    }
+    END { if (!found && first != "") print first }'
+}
+
+cmd_on() {
+  local info card_id dev_id mname pw_card target_sink="" fallback_prof=""
+
+  if ! info="$(detect_hdmi_alsa)"; then
+    echo "ERROR: No HDMI audio hardware detected (connect TV or retry with --force)." >&2
+    exit 1
+  fi
+  IFS=$'\t' read -r card_id dev_id mname <<< "$info"
+
+  unmute_iec958 "$card_id"
+  pw_card="$(find_pw_card "$card_id")"
+  if [[ -z "$pw_card" ]]; then
+    echo "ERROR: Could not map ALSA card $card_id to a PipeWire card." >&2
+    exit 1
+  fi
+
+  target_sink="$(find_hdmi_sink "$pw_card" "$dev_id" || true)"
+
+  # Switch card to pro-audio first so both internal speakers and HDMI stay available
+  if [[ -z "$target_sink" ]]; then
+    pactl set-card-profile "$pw_card" pro-audio >/dev/null 2>&1 || true
+    sleep 0.35
+    unmute_iec958 "$card_id"
+    unmute_analog "$card_id"
+    target_sink="$(find_hdmi_sink "$pw_card" "$dev_id" || true)"
+  fi
+
+  # Fallback to standard HDMI profile if pro-audio did not expose the node
+  if [[ -z "$target_sink" ]]; then
+    fallback_prof="$(find_fallback_hdmi_profile "$pw_card" || true)"
+    if [[ -n "$fallback_prof" ]]; then
+      pactl set-card-profile "$pw_card" "$fallback_prof" >/dev/null 2>&1 || true
+      sleep 0.35
+      unmute_iec958 "$card_id"
+      target_sink="$(find_hdmi_sink "$pw_card" "$dev_id" || true)"
+    fi
+  fi
+
+  if [[ -z "$target_sink" ]]; then
+    echo "ERROR: No PipeWire HDMI sink became available on $pw_card." >&2
+    exit 1
+  fi
+
+  move_streams_to "$target_sink"
+  echo "OK: HDMI audio active -> $target_sink ($mname, card $card_id dev $dev_id)"
+}
+
+cmd_off() {
+  local target_sink="" pw_card=""
+  target_sink="$(find_analog_sink || true)"
+
+  if [[ -z "$target_sink" ]]; then
+    pw_card="$(find_pw_card 0 || true)"
+    if [[ -n "$pw_card" ]]; then
+      pactl set-card-profile "$pw_card" pro-audio >/dev/null 2>&1 || \
+        pactl set-card-profile "$pw_card" output:analog-stereo+input:analog-stereo >/dev/null 2>&1 || true
+      sleep 0.35
+      target_sink="$(find_analog_sink || true)"
+    fi
+  fi
+
+  unmute_analog 0
+  if [[ -n "$target_sink" ]]; then
+    move_streams_to "$target_sink"
+    echo "OK: Switched back to internal audio -> $target_sink"
+  else
+    echo "ERROR: Could not find internal analog audio sink." >&2
+    exit 1
+  fi
+}
+
+cmd_toggle() {
+  local cur_default
+  cur_default="$(pactl get-default-sink 2>/dev/null || true)"
+  if [[ "$cur_default" =~ (hdmi|HDMI|displayport|pro-output-[3-9]) ]]; then
+    cmd_off
+  else
+    cmd_on
+  fi
+}
+
+cmd_auto() {
+  if drm_hdmi_connected && detect_hdmi_alsa >/dev/null 2>&1; then
+    cmd_on
+  else
+    cmd_off
+  fi
+}
+
+cmd_status() {
+  local cur_default info card_id="-" dev_id="-" mname="none"
+  cur_default="$(pactl get-default-sink 2>/dev/null || echo "none")"
+  if info="$(detect_hdmi_alsa 2>/dev/null)"; then
+    IFS=$'\t' read -r card_id dev_id mname <<< "$info"
+  fi
+  echo "DRM_HDMI_CONNECTED=$(drm_hdmi_connected && echo yes || echo no)"
+  echo "ALSA_HDMI=card:${card_id},dev:${dev_id},name:${mname}"
+  echo "DEFAULT_SINK=${cur_default}"
+  echo "ACTIVE_SINKS:"
+  pactl list short sinks 2>/dev/null | sed 's/^/  /'
+}
+
+case "$CMD" in
+  on)     cmd_on ;;
+  off)    cmd_off ;;
+  toggle) cmd_toggle ;;
+  auto)   cmd_auto ;;
+  status) cmd_status ;;
+  *)
+    echo "Usage: hdmi-audio [on|off|toggle|auto|status] [--force]" >&2
+    exit 1
+    ;;
+esac

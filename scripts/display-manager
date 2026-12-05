@@ -8,8 +8,9 @@ STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/quickshell"
 HOMES_FILE="${STATE_DIR}/window-homes.json"
 CLAMSHELL_FLAG="${STATE_DIR}/clamshell-active"
 
-HDMI_SINK="alsa_output.pci-0000_00_1f.3.pro-output-3"
-LAPTOP_SINK="alsa_output.pci-0000_00_1f.3.pro-output-0"
+SCRIPT_DIR="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+HDMI_AUDIO_BIN="${HOME}/.local/bin/hdmi-audio"
+[[ -x "$HDMI_AUDIO_BIN" ]] || HDMI_AUDIO_BIN="${SCRIPT_DIR}/hdmi-audio"
 
 mkdir -p "$CONFIG_DIR" "$STATE_DIR"
 [[ -f "$CONFIG_FILE" ]] || echo '{"primary":"eDP-1","monitors":{}}' > "$CONFIG_FILE"
@@ -118,56 +119,29 @@ relocate_disconnected_windows() {
   echo '{}' > "$HOMES_FILE"
 }
 
-hdmi_has_audio() {
-  local f
-  for f in /proc/asound/card*/eld#*; do
-    [[ -r "$f" ]] || continue
-    if grep -qE '^monitor_present[[:space:]]+1$' "$f" \
-      && grep -qE '^eld_valid[[:space:]]+1$' "$f" \
-      && grep -qE '^sad_count[[:space:]]+[1-9]' "$f"; then
-      return 0
-    fi
-  done
-  return 1
-}
-
 sync_audio() {
   local mode="${1:-auto}"
-  local raw has_hdmi cur_default target_sink=""
+  local cur_default=""
 
-  if [[ "$mode" == "auto" ]]; then
-    raw="$(get_outputs_json)"
-    if jq -e 'keys | any(startswith("HDMI-"))' <<< "$raw" >/dev/null 2>&1; then
-      has_hdmi=1
-    else
-      has_hdmi=0
-    fi
-  elif [[ "$mode" == "hdmi" ]]; then
-    has_hdmi=1
-  else
-    has_hdmi=0
-  fi
-
+  [[ -x "$HDMI_AUDIO_BIN" ]] || return 0
   cur_default="$(pactl get-default-sink 2>/dev/null || true)"
 
-  if [[ "$has_hdmi" == "1" ]]; then
-    hdmi_has_audio || return 0
-    if pactl list short sinks 2>/dev/null | awk '{print $2}' | grep -qx "$HDMI_SINK"; then
-      target_sink="$HDMI_SINK"
-    else
-      target_sink="$(pactl list short sinks 2>/dev/null | awk '/pro-output-3|hdmi-stereo/ {print $2; exit}')"
-    fi
-
-    if [[ -n "$target_sink" && "$cur_default" != "$target_sink" ]]; then
-      pactl set-default-sink "$target_sink" 2>/dev/null || true
-    fi
-  else
-    if [[ "$cur_default" == "$HDMI_SINK" || "$cur_default" == *"hdmi-stereo"* ]]; then
-      if pactl list short sinks 2>/dev/null | awk '{print $2}' | grep -qx "$LAPTOP_SINK"; then
-        pactl set-default-sink "$LAPTOP_SINK" 2>/dev/null || true
-      fi
-    fi
+  # Keep active Bluetooth audio untouched during automatic hotplug events
+  if [[ "$mode" == "auto" || "$mode" == "off" ]] && [[ "$cur_default" == bluez_output.* ]]; then
+    return 0
   fi
+
+  case "$mode" in
+    hdmi|on) "$HDMI_AUDIO_BIN" on >/dev/null 2>&1 || true ;;
+    off)
+      if [[ "$cur_default" =~ (hdmi|HDMI|displayport|pro-output-[3-9]) ]]; then
+        "$HDMI_AUDIO_BIN" off >/dev/null 2>&1 || true
+      fi
+      ;;
+    toggle)  "$HDMI_AUDIO_BIN" toggle >/dev/null 2>&1 || true ;;
+    status)  "$HDMI_AUDIO_BIN" status ;;
+    auto|*)  "$HDMI_AUDIO_BIN" auto >/dev/null 2>&1 || true ;;
+  esac
 }
 
 cmd_list() {
