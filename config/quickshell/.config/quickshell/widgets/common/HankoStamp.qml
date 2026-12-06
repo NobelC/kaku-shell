@@ -15,6 +15,7 @@ Item {
     rotation: stampRotation
 
     Rectangle {
+        id: surfBg_1
         anchors.fill: parent
         color: Qt.rgba(root.stampColor.r, root.stampColor.g, root.stampColor.b, 0.12)
         border.width: 2
@@ -39,7 +40,7 @@ Item {
                     required property string modelData
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: modelData
-                    color: "#ffffff"
+                    color: Theme.contrastOn(surfBg_1.color)
                     font.family: (Theme.industrialFont !== undefined && Theme.industrialFont !== "") ? Theme.industrialFont : ((Theme.cjkFont !== undefined && Theme.cjkFont !== "") ? Theme.cjkFont : "Noto Sans CJK JP")
                     font.weight: Font.Black
                     font.pixelSize: Math.max(10, Math.floor(root.stampSize * 0.44))
@@ -52,7 +53,7 @@ Item {
             visible: !root.vertical
             anchors.centerIn: parent
             text: root.kanji
-            color: "#ffffff"
+            color: Theme.contrastOn(parent.color)
             font.family: (Theme.industrialFont !== undefined && Theme.industrialFont !== "") ? Theme.industrialFont : ((Theme.cjkFont !== undefined && Theme.cjkFont !== "") ? Theme.cjkFont : "Noto Sans CJK JP")
             font.weight: Font.Black
             font.pixelSize: Math.max(10, Math.floor(root.stampSize * 0.42))

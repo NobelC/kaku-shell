@@ -80,7 +80,7 @@ Item {
         id: label
         anchors.centerIn: parent
         text: root.text
-        color: "#ffffff"
+        color: root.textColor
         font.family: Theme.fontFamily
         font.pixelSize: root.fontSize
         font.bold: true

@@ -15,8 +15,8 @@ Singleton {
     property color bg: "#1e1e2e"
     property color card: "#181825"
     property color cardAlt: "#313244"
-    property color text: "#ffffff"
-    property color sub: "#ffffff"
+    property color text: onBg
+    property color sub: Qt.rgba(onBg.r, onBg.g, onBg.b, 0.72)
     property color muted: "#6c7086"
     property color border: "#45475a"
     property color accent: "#cba6f7"
@@ -27,21 +27,40 @@ Singleton {
     property color success: "#a6e3a1"
     property color info: "#89b4fa"
 
-    // Unified pure white text tokens across all wallpapers
-    readonly property bool wallpaperDark: true
-    readonly property color wallpaperText: "#ffffff"
-    readonly property color wallpaperInvert: "#000000"
-    readonly property color textOnBg: "#ffffff"
-    readonly property color textOnCard: "#ffffff"
-    readonly property color textOnCardAlt: "#ffffff"
-    readonly property color textOnAccent: "#ffffff"
-    readonly property color textOnAccentSoft: "#ffffff"
-    readonly property color textOnWarn: "#ffffff"
-    readonly property color textOnSuccess: "#ffffff"
-
-    function contrastOn(bgColor) {
-        return "#ffffff";
+    // Convert single sRGB channel to linear light
+    function _srgbToLinear(c) {
+        return c <= 0.03928 ? (c / 12.92) : Math.pow((c + 0.055) / 1.055, 2.4);
     }
+
+    // Compute WCAG 2.1 relative luminance for any QML color
+    function luminanceOf(col) {
+        const c = Qt.color(col);
+        return 0.2126 * _srgbToLinear(c.r)
+             + 0.7152 * _srgbToLinear(c.g)
+             + 0.0722 * _srgbToLinear(c.b);
+    }
+
+    // Return black or white with higher contrast against the given surface color
+    function contrastOn(bgColor) {
+        const c = Qt.color(bgColor);
+        if (c.a < 0.05) return root.onBg;
+        return luminanceOf(c) > 0.179 ? "#000000" : "#ffffff";
+    }
+
+    // Per-surface reactive contrast text tokens
+    readonly property bool wallpaperDark: luminanceOf(bg) <= 0.179
+    readonly property color wallpaperText: onBg
+    readonly property color wallpaperInvert: wallpaperDark ? "#000000" : "#ffffff"
+    readonly property color onBg: contrastOn(bg)
+    readonly property color onCard: contrastOn(card)
+    readonly property color onCardAlt: contrastOn(cardAlt)
+    readonly property color onAccent: contrastOn(accent)
+    readonly property color onAccentSoft: contrastOn(accentSoft)
+    readonly property color onHighlight: contrastOn(highlight)
+    readonly property color onWarn: contrastOn(warn)
+    readonly property color onSuccess: contrastOn(success)
+    readonly property color onInfo: contrastOn(info)
+    readonly property color textOnAccent: onAccent
 
     // Typography tokens
     readonly property string fontFamily: "JetBrainsMono Nerd Font"
@@ -85,8 +104,6 @@ Singleton {
             if (c.bg) root.bg = c.bg;
             if (c.card) root.card = c.card;
             if (c.cardAlt) root.cardAlt = c.cardAlt;
-            root.text = "#ffffff";
-            root.sub = "#ffffff";
             if (c.muted) root.muted = c.muted;
             if (c.border) root.border = c.border;
             if (c.accent) root.accent = c.accent;
@@ -95,6 +112,11 @@ Singleton {
             if (c.warn) root.warn = c.warn;
             if (c.success) root.success = c.success;
             if (c.info) root.info = c.info;
+
+            // Derive primary and secondary text contrast from actual bg luminance
+            const fg = Qt.color(root.contrastOn(root.bg));
+            root.text = fg;
+            root.sub = Qt.rgba(fg.r, fg.g, fg.b, 0.72);
         } catch (e) {
             console.warn("Theme: failed to parse colors.json:", e);
         }

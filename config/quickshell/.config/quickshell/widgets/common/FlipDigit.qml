@@ -96,7 +96,7 @@ Item {
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
             text: root.currentText
-            color: "#ffffff"
+            color: root.textColor
             font.family: root.fontFamily
             font.pixelSize: root.fontSize
             font.bold: root.fontBold
@@ -119,7 +119,7 @@ Item {
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
             text: root.progress < 1.0 ? root.previousText : root.currentText
-            color: "#ffffff"
+            color: root.textColor
             font.family: root.fontFamily
             font.pixelSize: root.fontSize
             font.bold: root.fontBold
@@ -155,7 +155,7 @@ Item {
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
             text: root.previousText
-            color: "#ffffff"
+            color: root.textColor
             font.family: root.fontFamily
             font.pixelSize: root.fontSize
             font.bold: root.fontBold
@@ -197,7 +197,7 @@ Item {
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
             text: root.currentText
-            color: "#ffffff"
+            color: root.textColor
             font.family: root.fontFamily
             font.pixelSize: root.fontSize
             font.bold: root.fontBold
