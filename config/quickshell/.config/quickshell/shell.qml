@@ -19,6 +19,8 @@ import "widgets/notifications"
 import "widgets/displays"
 import "widgets/menus"
 import "widgets/capture"
+import "widgets/nightlight"
+import "widgets/packages"
 
 ShellRoot {
     id: root
@@ -69,21 +71,21 @@ ShellRoot {
     BasketWeaveOverlay {}
 
     // On-demand bar drawers
-    LazyLoader { active: root.menuActive("dashboard");     DashboardMenu {} }
     LazyLoader { active: root.menuActive("media");         MediaMenu {} }
     LazyLoader { active: root.menuActive("performance");   PerformanceMenu {} }
     LazyLoader { active: root.menuActive("clipboard");     ClipboardMenu {} }
-    LazyLoader { active: root.menuActive("wifi");          WifiMenu {} }
-    LazyLoader { active: root.menuActive("bluetooth");     BluetoothMenu {} }
-    LazyLoader { active: root.menuActive("audio");         AudioMenu {} }
-    LazyLoader { active: root.menuActive("battery");       BatteryMenu {} }
-    LazyLoader { active: root.menuActive("notifications"); NotificationMenu {} }
-    LazyLoader { active: root.menuActive("displays");      DisplayMenu {} }
-    LazyLoader { active: root.menuActive("capture");       CaptureMenu {} }
 
     // Global modal overlays
-    Launcher {}
-    WallpaperPicker {}
+    // Lazy-loaded LauncherStudio overlay (0 idle cost when closed)
+    LazyLoader {
+        active: Launcher.studioAlive
+        LauncherStudio {}
+    }
+    // Lazy-loaded WallpaperStudio overlay (0 idle cost when closed)
+    LazyLoader {
+        active: Wallpaper.studioAlive
+        WallpaperStudio {}
+    }
 
     LazyLoader {
         active: LockState.locked
@@ -91,8 +93,68 @@ ShellRoot {
     }
 
     LazyLoader {
-        active: Displays.studioOpen
+        active: Displays.studioAlive
         DisplayStudio {}
+    }
+
+    // Added lazy-loaded CaptureStudio overlay (0 idle cost when closed)
+    LazyLoader {
+        active: Capture.studioAlive
+        CaptureStudio {}
+    }
+
+    // Added lazy-loaded ClockStudio overlay (0 idle cost when closed)
+    LazyLoader {
+        active: ClockService.studioAlive
+        ClockStudio {}
+    }
+
+    // Added lazy-loaded DashboardStudio overlay (0 idle cost when closed)
+    LazyLoader {
+        active: SystemStats.studioAlive
+        DashboardStudio {}
+    }
+
+    // Added lazy-loaded NotificationStudio overlay (0 idle cost when closed)
+    LazyLoader {
+        active: Notifications.studioAlive
+        NotificationStudio {}
+    }
+
+    // Added lazy-loaded BluetoothStudio overlay (0 idle cost when closed)
+    LazyLoader {
+        active: Bluetooth.studioAlive
+        BluetoothStudio {}
+    }
+
+    // Added lazy-loaded AudioStudio overlay (0 idle cost when closed)
+    LazyLoader {
+        active: Audio.studioAlive
+        AudioStudio {}
+    }
+
+    // Added lazy-loaded BatteryStudio overlay (0 idle cost when closed)
+    LazyLoader {
+        active: Battery.studioAlive
+        BatteryStudio {}
+    }
+
+    // Added lazy-loaded NetworkStudio overlay (0 idle cost when closed)
+    LazyLoader {
+        active: Network.studioAlive
+        NetworkStudio {}
+    }
+
+    // Lazy-loaded NightLightStudio overlay (0 idle cost when closed)
+    LazyLoader {
+        active: NightLight.studioAlive
+        NightLightStudio {}
+    }
+
+    // Lazy-loaded PackagesStudio overlay (0 idle cost when closed)
+    LazyLoader {
+        active: Packages.studioAlive
+        PackagesStudio {}
     }
 
     // Centralized IPC handlers for lazy-loaded drawers

@@ -15,6 +15,7 @@ import "./notifications"
 import "./nightlight"
 import "./displays"
 import "./capture"
+import "./packages"
 
 PanelWindow {
     id: barWindow
@@ -46,6 +47,14 @@ PanelWindow {
     visible: barEnabled
     exclusiveZone: (barEnabled && !Niri.overviewOpen) ? Theme.barHeight : 0
 
+    // Trigger bottom accent sweep whenever dynamic wallpaper accent changes
+    Connections {
+        target: Theme
+        function onAccentChanged() {
+            accentSweepAnim.restart();
+        }
+    }
+
     Item {
         id: barSlideContainer
         anchors.left: parent.left
@@ -66,8 +75,9 @@ PanelWindow {
             NumberAnimation { duration: Theme.animMedium }
         }
 
-        // Solid bar background and segmented bottom border
+        // Solid bar background, top accent hairline, and segmented bottom border
         Rectangle {
+            id: barBg
             anchors.fill: parent
             color: Theme.bg
 
@@ -86,6 +96,40 @@ PanelWindow {
                 Behavior on color { ColorAnimation { duration: Theme.animMedium } }
             }
 
+            // Bottom accent sweep overlay on wallpaper/theme change
+            Rectangle {
+                id: accentSweepBar
+                anchors.left: parent.left
+                anchors.bottom: parent.bottom
+                height: Theme.borderWidth
+                width: 0
+                color: Theme.accent
+                opacity: 0.0
+                visible: opacity > 0.01
+
+                SequentialAnimation {
+                    id: accentSweepAnim
+                    PropertyAction { target: accentSweepBar; property: "width"; value: 0 }
+                    PropertyAction { target: accentSweepBar; property: "opacity"; value: 1.0 }
+                    NumberAnimation {
+                        target: accentSweepBar
+                        property: "width"
+                        from: 0
+                        to: barBg.width
+                        duration: 280
+                        easing.type: Easing.OutExpo
+                    }
+                    NumberAnimation {
+                        target: accentSweepBar
+                        property: "opacity"
+                        from: 1.0
+                        to: 0.0
+                        duration: 140
+                        easing.type: Easing.InCubic
+                    }
+                }
+            }
+
             // Seam cutout matching active drawer opening
             Rectangle {
                 x: Math.max(0, Niri.activeBarDrawerX)
@@ -102,37 +146,63 @@ PanelWindow {
         // Left modules: launcher icon, workspaces, now playing
         RowLayout {
             anchors.left: parent.left
-            anchors.leftMargin: 10
+            anchors.leftMargin: 5
             anchors.verticalCenter: parent.verticalCenter
             anchors.verticalCenterOffset: -1
-            spacing: 10
+            spacing: 8
 
             ArchIcon {}
+
+            Rectangle {
+                Layout.preferredWidth: 1
+                Layout.preferredHeight: 14
+                color: Theme.border
+                opacity: 0.75
+            }
+
             Workspaces { screenName: barWindow.screenName }
+
+            Rectangle {
+                Layout.preferredWidth: 1
+                Layout.preferredHeight: 14
+                color: Theme.border
+                opacity: 0.75
+            }
+
             NowPlaying {}
         }
 
-        // Center-left utility modules: capture, night light, external displays
+        // Center-left utility group: UTL badge, capture, night light, external displays
         RowLayout {
             anchors.right: clockWidget.left
-            anchors.rightMargin: 10
+            anchors.rightMargin: 5
             anchors.verticalCenter: parent.verticalCenter
             anchors.verticalCenterOffset: -1
-            spacing: 0
+            spacing: 4
 
+            PackagesIcon {}
             CaptureIcon {}
             NightLight {}
             DisplayIcon {}
         }
 
-        // Center module: clock and dashboard trigger
+        // Center module: clock and separate Pomodoro mini-module
         Clock {
             id: clockWidget
             anchors.centerIn: parent
             anchors.verticalCenterOffset: -1
         }
 
-        // Right modules: notifications, connectivity, power
+        // Separate Pomodoro pill placed to the right with a small gap
+        PomodoroPill {
+            id: pomodoroPill
+            anchors.left: clockWidget.right
+            anchors.leftMargin: 6
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.verticalCenterOffset: -1
+        }
+
+        // Right modules: notifications | connectivity & power
         RowLayout {
             anchors.right: parent.right
             anchors.rightMargin: 10
@@ -141,6 +211,16 @@ PanelWindow {
             spacing: 4
 
             NotificationIcon {}
+
+            Rectangle {
+                Layout.preferredWidth: 1
+                Layout.preferredHeight: 14
+                Layout.leftMargin: 2
+                Layout.rightMargin: 2
+                color: Theme.border
+                opacity: 0.75
+            }
+
             Bluetooth {}
             Audio {}
             Battery {}
