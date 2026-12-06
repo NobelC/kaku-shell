@@ -1,0 +1,405 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/quickshell"
+STATE_FILE="$STATE_DIR/packages.json"
+UNIT_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
+TIMER_NAME="neo-pkg-update.timer"
+SERVICE_NAME="neo-pkg-update.service"
+
+mkdir -p "$STATE_DIR"
+
+detect_helper() {
+  if command -v paru >/dev/null 2>&1; then
+    echo "paru"
+  elif command -v yay >/dev/null 2>&1; then
+    echo "yay"
+  else
+    echo "pacman"
+  fi
+}
+
+HELPER="$(detect_helper)"
+
+run_check() {
+  local repo_raw aur_raw total_cnt exp_cnt aur_cnt orph_cnt now_str
+  repo_raw=""
+  aur_raw=""
+
+  if command -v checkupdates >/dev/null 2>&1; then
+    repo_raw="$(checkupdates 2>/dev/null || true)"
+  else
+    repo_raw="$(pacman -Qu 2>/dev/null || true)"
+  fi
+
+  if [[ "$HELPER" == "paru" || "$HELPER" == "yay" ]]; then
+    aur_raw="$("$HELPER" -Qua 2>/dev/null || true)"
+  fi
+
+  # Prevent pipefail from duplicating "0" when pacman returns empty results
+  total_cnt="$({ pacman -Qq 2>/dev/null || true; } | wc -l)"
+  exp_cnt="$({ pacman -Qqe 2>/dev/null || true; } | wc -l)"
+  aur_cnt="$({ pacman -Qqm 2>/dev/null || true; } | wc -l)"
+  orph_cnt="$({ pacman -Qdtq 2>/dev/null || true; } | wc -l)"
+  now_str="$(date '+%Y-%m-%d %H:%M')"
+
+  python3 - "$STATE_FILE" "$HELPER" "$now_str" "$total_cnt" "$exp_cnt" "$aur_cnt" "$orph_cnt" "$repo_raw" "$aur_raw" <<'PYJSON'
+import json, os, sys
+from pathlib import Path
+
+state_path = Path(sys.argv[1])
+helper = sys.argv[2]
+now_str = sys.argv[3]
+total_cnt = int(sys.argv[4] or 0)
+exp_cnt = int(sys.argv[5] or 0)
+aur_cnt = int(sys.argv[6] or 0)
+orph_cnt = int(sys.argv[7] or 0)
+repo_raw = sys.argv[8]
+aur_raw = sys.argv[9]
+
+def parse_updates(raw, src):
+    items = []
+    for line in raw.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        parts = line.split()
+        if len(parts) >= 4 and parts[2] == "->":
+            items.append({"name": parts[0], "oldVer": parts[1], "newVer": parts[3], "source": src})
+        elif len(parts) >= 2:
+            items.append({"name": parts[0], "oldVer": parts[1], "newVer": "NEW", "source": src})
+    return items
+
+prev = {}
+if state_path.exists():
+    try:
+        prev = json.loads(state_path.read_text())
+    except Exception:
+        prev = {}
+
+default_sched = {
+    "enabled": False,
+    "freq": "daily",
+    "hour": 21,
+    "minute": 0,
+    "target": "all",
+    "mode": "notify",
+}
+sched = prev.get("schedule", default_sched)
+for k, v in default_sched.items():
+    sched.setdefault(k, v)
+
+payload = {
+    "helper": helper,
+    "lastCheck": now_str,
+    "totalInstalled": total_cnt,
+    "explicitCount": exp_cnt,
+    "aurCount": aur_cnt,
+    "orphanCount": orph_cnt,
+    "repoUpdates": parse_updates(repo_raw, "PACMAN"),
+    "aurUpdates": parse_updates(aur_raw, helper.upper()),
+    "schedule": sched,
+}
+
+tmp = state_path.with_suffix(".json.tmp")
+tmp.write_text(json.dumps(payload, indent=2) + "\n")
+os.replace(tmp, state_path)
+PYJSON
+}
+
+run_search() {
+  local query="${1:-}"
+  [[ -n "$query" ]] || exit 0
+
+  local raw
+  if [[ "$HELPER" == "paru" || "$HELPER" == "yay" ]]; then
+    raw="$("$HELPER" -Ss --color=never "$query" 2>/dev/null || true)"
+  else
+    raw="$(pacman -Ss --color=never "$query" 2>/dev/null || true)"
+  fi
+
+  python3 - "$raw" <<'PYSEARCH'
+import sys
+
+lines = sys.argv[1].splitlines()
+results = []
+i = 0
+while i < len(lines) and len(results) < 40:
+    header = lines[i]
+    if header and not header.startswith(" ") and "/" in header:
+        parts = header.split()
+        repo_name = parts[0]
+        repo, name = repo_name.split("/", 1)
+        ver = parts[1] if len(parts) > 1 else ""
+        installed = "1" if "[installed" in header.lower() else "0"
+        desc = ""
+        if i + 1 < len(lines) and lines[i + 1].startswith(" "):
+            desc = lines[i + 1].strip()
+            i += 1
+        src = "AUR" if repo.lower() == "aur" else repo.upper()
+        results.append(f"{src}\t{name}\t{ver}\t{installed}\t{desc}")
+    i += 1
+
+print("\n".join(results))
+PYSEARCH
+}
+
+run_installed() {
+  local exp_raw aur_raw
+  exp_raw="$(pacman -Qe 2>/dev/null || true)"
+  aur_raw="$(pacman -Qqm 2>/dev/null || true)"
+
+  python3 - "$exp_raw" "$aur_raw" <<'PYINST'
+import sys
+
+aur_set = set(x.strip() for x in sys.argv[2].splitlines() if x.strip())
+out = []
+for line in sys.argv[1].splitlines():
+    parts = line.split()
+    if len(parts) >= 2:
+        name, ver = parts[0], parts[1]
+        src = "AUR" if name in aur_set else "PACMAN"
+        out.append(f"{src}\t{name}\t{ver}")
+print("\n".join(out))
+PYINST
+}
+
+apply_schedule() {
+  local enabled="${1:-0}"
+  local freq="${2:-daily}"
+  local hour="${3:-21}"
+  local minute="${4:-0}"
+  local target="${5:-all}"
+  local mode="${6:-notify}"
+
+  (( hour < 0 )) && hour=0
+  (( hour > 23 )) && hour=23
+  (( minute < 0 )) && minute=0
+  (( minute > 59 )) && minute=59
+
+  local hh mm cal_spec
+  hh="$(printf '%02d' "$hour")"
+  mm="$(printf '%02d' "$minute")"
+
+  case "$freq" in
+    weekly)  cal_spec="Sun *-*-* ${hh}:${mm}:00" ;;
+    startup) cal_spec="" ;;
+    *)       freq="daily"; cal_spec="*-*-* ${hh}:${mm}:00" ;;
+  esac
+
+  mkdir -p "$UNIT_DIR"
+  cat > "$UNIT_DIR/$SERVICE_NAME" <<EOF
+[Unit]
+Description=Neo-Brutalism scheduled package update check/runner
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=$HOME/.local/bin/pkg-manager scheduled-run
+EOF
+
+  if [[ "$freq" == "startup" ]]; then
+    cat > "$UNIT_DIR/$TIMER_NAME" <<EOF
+[Unit]
+Description=Neo-Brutalism scheduled package update timer (startup)
+
+[Timer]
+OnStartupSec=3min
+Unit=$SERVICE_NAME
+
+[Install]
+WantedBy=timers.target
+EOF
+  else
+    cat > "$UNIT_DIR/$TIMER_NAME" <<EOF
+[Unit]
+Description=Neo-Brutalism scheduled package update timer ($freq)
+
+[Timer]
+OnCalendar=$cal_spec
+Persistent=true
+Unit=$SERVICE_NAME
+
+[Install]
+WantedBy=timers.target
+EOF
+  fi
+
+  systemctl --user daemon-reload >/dev/null 2>&1 || true
+  if [[ "$enabled" == "1" ]]; then
+    systemctl --user enable --now "$TIMER_NAME" >/dev/null 2>&1 || true
+  else
+    systemctl --user disable --now "$TIMER_NAME" >/dev/null 2>&1 || true
+  fi
+
+  python3 - "$STATE_FILE" "$enabled" "$freq" "$hour" "$minute" "$target" "$mode" "$HELPER" <<'PYSCHED'
+import json, os, sys
+from pathlib import Path
+
+state_path = Path(sys.argv[1])
+enabled = sys.argv[2] == "1"
+freq = sys.argv[3]
+hour = int(sys.argv[4])
+minute = int(sys.argv[5])
+target = sys.argv[6]
+mode = sys.argv[7]
+helper = sys.argv[8]
+
+data = {}
+if state_path.exists():
+    try:
+        data = json.loads(state_path.read_text())
+    except Exception:
+        data = {}
+
+data.setdefault("helper", helper)
+data.setdefault("lastCheck", "NEVER")
+data.setdefault("totalInstalled", 0)
+data.setdefault("explicitCount", 0)
+data.setdefault("aurCount", 0)
+data.setdefault("orphanCount", 0)
+data.setdefault("repoUpdates", [])
+data.setdefault("aurUpdates", [])
+data["schedule"] = {
+    "enabled": enabled,
+    "freq": freq,
+    "hour": hour,
+    "minute": minute,
+    "target": target,
+    "mode": mode,
+}
+
+tmp = state_path.with_suffix(".json.tmp")
+tmp.write_text(json.dumps(data, indent=2) + "\n")
+os.replace(tmp, state_path)
+PYSCHED
+}
+
+run_scheduled() {
+  run_check
+  local info repo_n aur_n target mode total_n
+  info="$(python3 - "$STATE_FILE" <<'PYINFO'
+import json, sys
+from pathlib import Path
+d = json.loads(Path(sys.argv[1]).read_text())
+s = d.get("schedule", {})
+print(len(d.get("repoUpdates", [])), len(d.get("aurUpdates", [])), s.get("target", "all"), s.get("mode", "notify"))
+PYINFO
+)"
+  read -r repo_n aur_n target mode <<< "$info"
+  if [[ "$target" == "pacman" ]]; then
+    total_n="$repo_n"
+  else
+    total_n=$(( repo_n + aur_n ))
+  fi
+
+  if (( total_n == 0 )); then
+    exit 0
+  fi
+
+  if command -v notify-send >/dev/null 2>&1; then
+    notify-send -a "PKG-01" "Scheduled Updates Available" \
+      "Pending: ${repo_n} pacman · ${aur_n} AUR (${total_n} total)"
+  fi
+
+  if [[ "$mode" == "terminal" ]] && command -v ghostty >/dev/null 2>&1; then
+    setsid -f ghostty --class=tui.popup -e "$HOME/.local/bin/pkg-manager" upgrade "$target" >/dev/null 2>&1
+  fi
+}
+
+run_interactive() {
+  local action="$1"
+  local arg="${2:-}"
+  local rc=0
+
+  echo "============================================================"
+  echo "  PKG-01 // ${action^^} ${arg} (HELPER: ${HELPER^^})"
+  echo "============================================================"
+  echo ""
+
+  case "$action" in
+    upgrade)
+      if [[ "$arg" == "pacman" || "$HELPER" == "pacman" ]]; then
+        sudo pacman -Syu || rc=$?
+      else
+        "$HELPER" -Syu || rc=$?
+      fi
+      ;;
+    install)
+      [[ -n "$arg" ]] || exit 1
+      if [[ "$HELPER" == "pacman" ]]; then
+        sudo pacman -S "$arg" || rc=$?
+      else
+        "$HELPER" -S "$arg" || rc=$?
+      fi
+      ;;
+    remove)
+      [[ -n "$arg" ]] || exit 1
+      if [[ "$HELPER" == "pacman" ]]; then
+        sudo pacman -Rns "$arg" || rc=$?
+      else
+        "$HELPER" -Rns "$arg" || rc=$?
+      fi
+      ;;
+    clean)
+      if command -v paccache >/dev/null 2>&1; then
+        sudo paccache -rk2 || rc=$?
+      fi
+      local orphans
+      orphans="$(pacman -Qdtq 2>/dev/null || true)"
+      if [[ -n "$orphans" ]]; then
+        echo ""
+        echo "-> Removing orphan packages..."
+        # shellcheck disable=SC2086
+        sudo pacman -Rns $orphans || rc=$?
+      else
+        echo "-> No orphan packages found."
+      fi
+      ;;
+    *)
+      echo "Unknown interactive action: $action" >&2
+      exit 1
+      ;;
+  esac
+
+  echo ""
+  echo "-> Refreshing PKG-01 telemetry..."
+  run_check || true
+
+  if (( rc != 0 )); then
+    echo ""
+    read -r -p "[EXIT $rc] Press Enter to close..." _
+  else
+    echo "Done. Closing in 2s..."
+    sleep 2
+  fi
+}
+
+case "${1:-check}" in
+  check)
+    run_check
+    ;;
+  search)
+    run_search "${2:-}"
+    ;;
+  installed)
+    run_installed
+    ;;
+  schedule-set)
+    apply_schedule "${2:-0}" "${3:-daily}" "${4:-21}" "${5:-0}" "${6:-all}" "${7:-notify}"
+    ;;
+  scheduled-run)
+    run_scheduled
+    ;;
+  launch)
+    shift
+    setsid -f ghostty --class=tui.popup -e "$HOME/.local/bin/pkg-manager" "$@" >/dev/null 2>&1
+    ;;
+  upgrade|install|remove|clean)
+    run_interactive "$1" "${2:-}"
+    ;;
+  *)
+    echo "Usage: pkg-manager [check|search <q>|installed|schedule-set ...|scheduled-run|launch <act> [arg]]" >&2
+    exit 1
+    ;;
+esac

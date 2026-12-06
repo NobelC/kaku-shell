@@ -8,7 +8,6 @@ base
 base-devel
 bash-language-server
 bat
-blender
 bluetui
 brightnessctl
 btop
@@ -34,6 +33,7 @@ gopls
 gparted
 grim
 gvfs-mtp
+hugo
 hunspell-en_us
 hunspell-es_any
 imagemagick
