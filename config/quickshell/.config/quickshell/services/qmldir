@@ -16,3 +16,7 @@ singleton NetTrust 1.0 NetTrust.qml
 singleton Weather 1.0 Weather.qml
 singleton Capture 1.0 Capture.qml
 singleton SpawnFX 1.0 SpawnFX.qml
+singleton ClockService 1.0 ClockService.qml
+singleton Wallpaper 1.0 Wallpaper.qml
+singleton Launcher 1.0 Launcher.qml
+singleton Packages 1.0 Packages.qml
