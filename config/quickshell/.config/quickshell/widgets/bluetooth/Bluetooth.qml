@@ -12,7 +12,7 @@ Item {
         NumberAnimation { duration: Theme.animMedium; easing.type: Theme.easeOut }
     }
 
-    readonly property bool isActive: mouseArea.containsMouse || Niri.activeBarMenu === "bluetooth"
+    readonly property bool isActive: mouseArea.containsMouse || Bluetooth.studioOpen
     readonly property color activeColor: {
         if (!Bluetooth.powered) return Theme.muted;
         if (!Bluetooth.connected) return Theme.accent;
@@ -26,13 +26,38 @@ Item {
         return String(Bluetooth.connectedCount).padStart(2, "0");
     }
 
+    z: (mouseArea.containsMouse || mouseArea.pressed || root.isActive) ? 4 : 0
+
+    // Tactile lift on hover and press
+    transform: Translate {
+        id: barTactileTx
+        x: mouseArea.pressed ? 1 : (mouseArea.containsMouse ? -1 : 0)
+        y: mouseArea.pressed ? 1 : (mouseArea.containsMouse ? -1 : 0)
+        Behavior on x { NumberAnimation { duration: 60; easing.type: Easing.OutCubic } }
+        Behavior on y { NumberAnimation { duration: 60; easing.type: Easing.OutCubic } }
+    }
+
+    // Hard offset shadow on hover and click
+    Rectangle {
+        z: -1
+        x: 1 - barTactileTx.x
+        y: 1 - barTactileTx.y
+        width: parent.width
+        height: parent.height
+        radius: Theme.radius
+        color: root.activeColor
+        opacity: (mouseArea.containsMouse || mouseArea.pressed || root.isActive) ? 0.72 : 0.0
+        Behavior on opacity { NumberAnimation { duration: 60 } }
+        Behavior on color { ColorAnimation { duration: 60 } }
+    }
+
     // Outer 1px frame (always visible)
     Rectangle {
         anchors.fill: parent
         radius: Theme.radius
         color: "transparent"
         border.width: 1
-        border.color: Theme.accentSoft
+        border.color: root.activeColor
         opacity: root.isActive ? 1.0 : 0.65
 
         Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
@@ -42,7 +67,7 @@ Item {
     // Inner fill separated by a 3px gap
     Rectangle {
         anchors.fill: parent
-        anchors.margins: 3
+        anchors.margins: 1
         radius: Theme.radius
         color: root.isActive ? root.activeColor : Theme.card
         clip: true
@@ -84,7 +109,7 @@ Item {
         // Battery percentage, connected count, or --- when off/disconnected
         Text {
             text: root.statusText
-            color: root.isActive ? Theme.textOnAccent : "#ffffff"
+            color: root.isActive ? Theme.textOnAccent : Theme.contrastOn(root.isActive ? root.activeColor : Theme.card)
             font.family: Theme.fontFamily
             font.pixelSize: 9
             font.bold: true
@@ -105,7 +130,8 @@ Item {
             if (mouse.button === Qt.RightButton) {
                 Bluetooth.togglePower();
             } else {
-                Niri.toggleBarMenu("bluetooth");
+                // Open BluetoothStudio directly instead of the removed BluetoothMenu drawer
+                Bluetooth.toggleStudio();
             }
         }
     }
