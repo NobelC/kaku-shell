@@ -227,7 +227,7 @@ PanelWindow {
                     Text {
                         anchors.centerIn: parent
                         text: AppGlyphs.resolve(appTile.modelData.app_id, appTile.modelData.title)
-                        color: appTile.isActive ? Theme.bg : Theme.sub
+                        color: appTile.isActive ? Theme.contrastOn(Theme.bg) : Theme.sub
                         font.family: Theme.fontFamily
                         font.pixelSize: 14
 

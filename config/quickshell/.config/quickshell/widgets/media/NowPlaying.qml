@@ -113,7 +113,7 @@ Item {
         Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
         BarModuleHalftone {
-            dotColor: root.isActive ? Theme.bg : root.activeColor
+            dotColor: root.isActive ? Theme.contrastOn(root.activeColor) : root.activeColor
             dotAlpha: root.isActive ? 0.48 : 0.42
             fadeRatio: 0.85
         }
@@ -127,7 +127,7 @@ Item {
         // Playback state glyph
         Text {
             text: root.isPlaying ? "󰎈" : "󰏤"
-            color: root.isActive ? Theme.bg : (root.isPlaying ? Theme.accentSoft : Theme.sub)
+            color: root.isActive ? Theme.contrastOn(root.activeColor) : (root.isPlaying ? Theme.accentSoft : Theme.sub)
             font.family: Theme.fontFamily
             font.pixelSize: 12
 
@@ -138,7 +138,7 @@ Item {
         Rectangle {
             Layout.preferredWidth: 1
             Layout.preferredHeight: 10
-            color: root.isActive ? Theme.bg : Theme.border
+            color: root.isActive ? Theme.contrastOn(root.activeColor) : Theme.border
             opacity: 0.75
         }
 
@@ -189,7 +189,7 @@ Item {
 
                 Text {
                     text: root.trackLabel
-                    color: root.isActive ? Theme.bg : root.activeColor
+                    color: root.isActive ? Theme.contrastOn(root.activeColor) : root.activeColor
                     font.family: Theme.fontFamily
                     font.pixelSize: 10
                     font.weight: Font.Black
@@ -201,7 +201,7 @@ Item {
                 Text {
                     visible: root.needsMarquee
                     text: root.trackLabel
-                    color: root.isActive ? Theme.bg : root.activeColor
+                    color: root.isActive ? Theme.contrastOn(root.activeColor) : root.activeColor
                     font.family: Theme.fontFamily
                     font.pixelSize: 10
                     font.weight: Font.Black

@@ -1,5 +1,6 @@
 import Quickshell
 import Quickshell.Services.UPower
+import Quickshell.Services.Mpris
 import QtQuick
 import QtQuick.Layouts
 import "../../services"
@@ -28,7 +29,43 @@ Item {
     readonly property bool isError: LockState.status === "error" || drainingError
     readonly property bool isUnlocking: LockState.unlocking
     property color stateAccent: isError ? Theme.warn : Theme.accent
+    readonly property color stateAccentSoft: isError ? Theme.warn : Theme.accentSoft
     Behavior on stateAccent { ColorAnimation { duration: 120 } }
+
+    // Active MPRIS player selector (prefers playing instance)
+    readonly property var mprisPlayer: {
+        const list = Mpris.players.values;
+        let first = null;
+        for (let i = 0; i < list.length; i++) {
+            const pl = list[i];
+            if (pl.isPlaying) return pl;
+            if (first === null) first = pl;
+        }
+        return first;
+    }
+
+    // Two-step confirmation state for power actions
+    property string armedPowerAction: ""
+
+    Timer {
+        id: powerDisarmTimer
+        interval: 3000
+        repeat: false
+        onTriggered: root.armedPowerAction = ""
+    }
+
+    function triggerPowerAction(actionId) {
+        if (root.armedPowerAction !== actionId) {
+            root.armedPowerAction = actionId;
+            powerDisarmTimer.restart();
+            return;
+        }
+        powerDisarmTimer.stop();
+        root.armedPowerAction = "";
+        if (actionId === "suspend") Quickshell.execDetached(["systemctl", "suspend"]);
+        else if (actionId === "reboot") Quickshell.execDetached(["systemctl", "reboot"]);
+        else if (actionId === "poweroff") Quickshell.execDetached(["systemctl", "poweroff"]);
+    }
     readonly property color activeStroke: isError
         ? stateAccent
         : (isUnlocking || root.typed > 0 || LockState.busy ? stateAccent : Theme.text)
@@ -166,7 +203,7 @@ Item {
         asynchronous: true
         cache: true
         sourceSize: Qt.size(960, 540)
-        opacity: status === Image.Ready ? 0.22 : 0.0
+        opacity: status === Image.Ready ? 0.42 : 0.0
 
         Behavior on opacity { NumberAnimation { duration: 180 } }
     }
@@ -174,7 +211,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         color: Theme.bg
-        opacity: wall.status === Image.Ready ? 0.62 : 0.0
+        opacity: wall.status === Image.Ready ? 0.45 : 0.0
     }
 
     Canvas {
@@ -187,6 +224,10 @@ Item {
             function onTextChanged() { gridCanvas.requestPaint(); }
             function onBgChanged() { gridCanvas.requestPaint(); }
             function onAccentChanged() { gridCanvas.requestPaint(); }
+        }
+
+        Connections {
+            target: root
             function onStateAccentChanged() { gridCanvas.requestPaint(); }
         }
 
@@ -287,15 +328,14 @@ Item {
             }
         }
 
-        // Top metadata badges
+        // Top metadata badges (left: host & output)
         Row {
             anchors.top: parent.top
             anchors.left: parent.left
-            anchors.topMargin: 32
+            anchors.topMargin: 28
             anchors.leftMargin: 38
-            spacing: 10
+            spacing: 8
 
-            // Outer 1px frame around white system badge
             Item {
                 implicitWidth: sysBadge.implicitWidth + 20
                 implicitHeight: 24
@@ -306,7 +346,7 @@ Item {
                     color: "transparent"
                     border.width: 1
                     border.color: root.stateAccentSoft
-                    opacity: 0.65
+                    opacity: 0.75
                 }
 
                 Rectangle {
@@ -318,8 +358,8 @@ Item {
                     Text {
                         id: sysBadge
                         anchors.centerIn: parent
-                        text: "LCK-01 // SYS // ARCH-NIRI"
-                        color: "#000000"
+                        text: "SYS // ARCH-NIRI"
+                        color: Theme.contrastOn(parent.color)
                         font.family: Theme.codeTagFont
                         font.pixelSize: Theme.codeTagSize
                         font.bold: true
@@ -328,64 +368,197 @@ Item {
                 }
             }
 
-            Rectangle {
-                implicitWidth: outBadge.implicitWidth + 14
-                implicitHeight: 22
-                radius: root.uiRadius
-                color: Theme.card
-                border.width: root.uiBorder
-                border.color: Theme.border
+            Item {
+                implicitWidth: outBadge.implicitWidth + 20
+                implicitHeight: 24
 
-                Text {
-                    id: outBadge
-                    anchors.centerIn: parent
-                    text: (root.screenName !== "" ? root.screenName : "OUT-00").toUpperCase()
-                    color: "#ffffff"
-                    font.family: Theme.codeTagFont
-                    font.pixelSize: Theme.codeTagSize
-                    font.letterSpacing: Theme.trackingWide
+                Rectangle {
+                    anchors.fill: parent
+                    radius: root.uiRadius
+                    color: "transparent"
+                    border.width: 1
+                    border.color: Theme.border
+                    opacity: 0.85
+                }
+
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.margins: 3
+                    radius: root.uiRadius
+                    color: Theme.card
+                    clip: true
+
+                    BarModuleHalftone {
+                        dotColor: root.stateAccent
+                        dotAlpha: 0.35
+                        fadeRatio: 0.75
+                    }
+
+                    Text {
+                        id: outBadge
+                        anchors.centerIn: parent
+                        text: (root.screenName !== "" ? root.screenName : "OUT-00").toUpperCase()
+                        color: Theme.contrastOn(parent.color)
+                        font.family: Theme.codeTagFont
+                        font.pixelSize: Theme.codeTagSize
+                        font.bold: true
+                        font.letterSpacing: Theme.trackingWide
+                    }
                 }
             }
         }
 
+        // Top-right telemetry: MET-01 weather chip + clean lock status
         Row {
+            id: topRightRow
             anchors.top: parent.top
             anchors.right: parent.right
-            anchors.topMargin: 32
+            anchors.topMargin: 28
             anchors.rightMargin: 38
             spacing: 8
 
-            Rectangle {
-                width: 8
-                height: 8
-                anchors.verticalCenter: parent.verticalCenter
-                radius: root.uiRadius
-                color: root.isError
-                    ? Theme.warn
-                    : (root.isUnlocking ? Theme.accentSoft : (LockState.busy ? Theme.highlight : Theme.accent))
+            // MET-01 weather chip
+            Item {
+                visible: Weather.loaded
+                implicitWidth: weatherRow.implicitWidth + 20
+                implicitHeight: 24
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: root.uiRadius
+                    color: "transparent"
+                    border.width: 1
+                    border.color: root.stateAccentSoft
+                    opacity: 0.75
+                }
+
+                Rectangle {
+                    id: weatherInner
+                    anchors.fill: parent
+                    anchors.margins: 3
+                    radius: root.uiRadius
+                    color: Theme.card
+                    clip: true
+
+                    BarModuleHalftone {
+                        dotColor: root.stateAccent
+                        dotAlpha: 0.38
+                        fadeRatio: 0.65
+                    }
+
+                    Row {
+                        id: weatherRow
+                        anchors.centerIn: parent
+                        spacing: 6
+
+                        Text {
+                            text: Weather.glyph || "󰖐"
+                            color: root.stateAccent
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 12
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+
+                        Text {
+                            text: "MET-01 // " + Math.round(Weather.temp) + "°C"
+                                + (Weather.condition ? (" // " + Weather.condition.toUpperCase()) : "")
+                            color: Theme.contrastOn(weatherInner.color)
+                            font.family: Theme.codeTagFont
+                            font.pixelSize: Theme.codeTagSize
+                            font.bold: true
+                            font.letterSpacing: Theme.trackingNormal
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                    }
+                }
             }
 
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: root.isError
-                    ? "LCK-01 // 警告 // ACCESS DENIED"
-                    : (root.isUnlocking
-                        ? "LCK-01 // 認証完了 // ACCESS GRANTED"
-                        : (LockState.busy ? "LCK-01 // 認証処理中 // AUTH" : "LCK-01 // 端末待機中 // STANDBY"))
-                color: "#ffffff"
-                font.family: root.uiCjkFont
-                font.pixelSize: 12
-                font.bold: true
-                font.letterSpacing: Theme.trackingWide
+            // Clean lock state badge
+            Item {
+                implicitWidth: statusBadgeRow.implicitWidth + 20
+                implicitHeight: 24
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: root.uiRadius
+                    color: "transparent"
+                    border.width: 1
+                    border.color: root.stateAccent
+                    opacity: 0.85
+                }
+
+                Rectangle {
+                    id: statusInner
+                    anchors.fill: parent
+                    anchors.margins: 3
+                    radius: root.uiRadius
+                    color: Theme.card
+                    clip: true
+
+                    Row {
+                        id: statusBadgeRow
+                        anchors.centerIn: parent
+                        spacing: 7
+
+                        Rectangle {
+                            width: 7
+                            height: 7
+                            anchors.verticalCenter: parent.verticalCenter
+                            radius: root.uiRadius
+                            color: root.isError
+                                ? Theme.warn
+                                : (root.isUnlocking ? Theme.accentSoft : (LockState.busy ? Theme.highlight : Theme.accent))
+                        }
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: root.isError
+                                ? "警告 // ACCESS DENIED"
+                                : (root.isUnlocking
+                                    ? "認証完了 // ACCESS GRANTED"
+                                    : (LockState.busy ? "認証処理中 // AUTH" : "端末待機中 // STANDBY"))
+                            color: Theme.contrastOn(statusInner.color)
+                            font.family: root.uiCjkFont
+                            font.pixelSize: 10
+                            font.bold: true
+                            font.letterSpacing: Theme.trackingWide
+                        }
+                    }
+                }
             }
         }
 
-        // Central lock card
+        // Central lock card with StudioShutter-style vertical unfold
         Item {
             id: cardWrapper
             anchors.centerIn: parent
             width: 600
             height: mainCard.implicitHeight
+
+            property real shutterProgress: 0.0
+
+            transform: [
+                Scale {
+                    origin.x: cardWrapper.width / 2
+                    origin.y: cardWrapper.height / 2
+                    yScale: 0.93 + (0.07 * cardWrapper.shutterProgress)
+                },
+                Translate {
+                    y: (1.0 - cardWrapper.shutterProgress) * 10
+                }
+            ]
+
+            NumberAnimation {
+                id: cardShutterAnim
+                target: cardWrapper
+                property: "shutterProgress"
+                from: 0.0
+                to: 1.0
+                duration: 220
+                easing.type: Easing.OutExpo
+            }
+
+            Component.onCompleted: Qt.callLater(function() { cardShutterAnim.restart(); })
 
             SequentialAnimation {
                 id: shake
@@ -441,6 +614,7 @@ Item {
 
                     // Top banner
                     Rectangle {
+                        id: surfBg_1
                         Layout.fillWidth: true
                         Layout.preferredHeight: 36
                         radius: root.uiRadius
@@ -454,8 +628,8 @@ Item {
                             anchors.bottom: parent.bottom
                             anchors.right: parent.right
                             width: 136
-                            stripeColor: Theme.bg
-                            stripeOpacity: 0.28
+                            stripeColor: Theme.contrastOn(surfBg_1.color)
+                            stripeOpacity: 0.22
                         }
 
                         RowLayout {
@@ -464,10 +638,12 @@ Item {
                             anchors.rightMargin: 16
 
                             Text {
-                                text: root.isUnlocking
-                                    ? "LCK-01 // 認証完了 // ACCESS GRANTED"
-                                    : "LCK-01 // 認証 // SESSION LOCK"
-                                color: "#ffffff"
+                                text: root.isError
+                                    ? "LCK-01 // 警告 // ACCESS DENIED"
+                                    : (root.isUnlocking
+                                        ? "LCK-01 // 認証完了 // ACCESS GRANTED"
+                                        : "LCK-01 // 認証 // SESSION LOCK")
+                                color: Theme.contrastOn(surfBg_1.color)
                                 font.family: root.uiCjkFont
                                 font.pixelSize: 12
                                 font.bold: true
@@ -479,7 +655,7 @@ Item {
 
                             Text {
                                 text: root.isUnlocking ? "SEC-OK" : "SEC-01"
-                                color: "#ffffff"
+                                color: Theme.contrastOn(surfBg_1.color)
                                 font.family: Theme.fontFamily
                                 font.pixelSize: 11
                                 font.bold: true
@@ -586,7 +762,7 @@ Item {
 
                                     Text {
                                         text: ":" + Qt.formatDateTime(clock.date, "ss")
-                                        color: "#ffffff"
+                                        color: Theme.contrastOn(mainCard.color)
                                         font.family: Theme.displayFont
                                         font.pixelSize: 36
                                         font.letterSpacing: 2
@@ -701,7 +877,7 @@ Item {
                                         id: idTag
                                         anchors.centerIn: parent
                                         text: root.isUnlocking ? "OK" : "ID"
-                                        color: "#ffffff"
+                                        color: Theme.contrastOn(parent.color)
                                         font.family: Theme.fontFamily
                                         font.pixelSize: 10
                                         font.bold: true
@@ -710,7 +886,7 @@ Item {
 
                                 Text {
                                     text: "USER // " + LockState.displayName.toUpperCase()
-                                    color: "#ffffff"
+                                    color: Theme.contrastOn(mainCard.color)
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 12
                                     font.bold: true
@@ -723,7 +899,7 @@ Item {
                                     text: root.isUnlocking
                                         ? "[ " + String(Math.round(root.unlockProgress * 100)).padStart(3, "0") + "% ]"
                                         : "[ " + String(root.typed).padStart(2, "0") + " / " + root.capacity + " ]"
-                                    color: "#ffffff"
+                                    color: Theme.contrastOn(mainCard.color)
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 11
                                     font.bold: root.isUnlocking || root.typed > 0
@@ -833,7 +1009,7 @@ Item {
                                             : (root.isError
                                                 ? "アクセス拒否 // " + LockState.message.toUpperCase()
                                                 : "LCK-01 // 入力待機 // ENTER PASSKEY"))
-                                    color: "#ffffff"
+                                    color: Theme.contrastOn(mainCard.color)
                                     font.family: root.uiCjkFont
                                     font.pixelSize: 11
                                     font.bold: root.isError || root.isUnlocking || LockState.busy
@@ -843,7 +1019,7 @@ Item {
 
                                 Text {
                                     text: root.isUnlocking ? "[ OK ]" : "[ ↵ ENTER ]"
-                                    color: "#ffffff"
+                                    color: Theme.contrastOn(mainCard.color)
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 10
                                     font.bold: root.isUnlocking || root.typed > 0
@@ -853,87 +1029,462 @@ Item {
                         }
                     }
                 }
+
+                // Horizontal accent sweep overlay when unlocking
+                Rectangle {
+                    id: unlockSweepBar
+                    anchors.left: parent.left
+                    anchors.bottom: parent.bottom
+                    height: 3
+                    width: 0
+                    color: Theme.accentSoft
+                    opacity: 0.0
+                    visible: opacity > 0.01
+
+                    Connections {
+                        target: root
+                        function onIsUnlockingChanged() {
+                            if (root.isUnlocking) unlockSweepAnim.restart();
+                        }
+                    }
+
+                    SequentialAnimation {
+                        id: unlockSweepAnim
+                        PropertyAction { target: unlockSweepBar; property: "width"; value: 0 }
+                        PropertyAction { target: unlockSweepBar; property: "opacity"; value: 1.0 }
+                        NumberAnimation {
+                            target: unlockSweepBar
+                            property: "width"
+                            from: 0
+                            to: mainCard.width
+                            duration: 480
+                            easing.type: Easing.OutExpo
+                        }
+                        NumberAnimation {
+                            target: unlockSweepBar
+                            property: "opacity"
+                            from: 1.0
+                            to: 0.0
+                            duration: 160
+                            easing.type: Easing.InCubic
+                        }
+                    }
+                }
             }
         }
 
-        // Bottom telemetry bar
+        // Top-right (below STANDBY): Fixed-size MED-01 media card with infinite marquee
+        Item {
+            id: mediaModule
+            visible: root.mprisPlayer !== null
+            anchors.top: topRightRow.bottom
+            anchors.right: topRightRow.right
+            anchors.topMargin: 8
+            width: 296
+            height: 50
+
+            readonly property bool isPlaying: root.mprisPlayer !== null && root.mprisPlayer.isPlaying
+            readonly property string trackTitleText: {
+                if (!root.mprisPlayer) return "";
+                const t = (root.mprisPlayer.trackTitle || "").trim();
+                return t !== "" ? t.toUpperCase() : (root.mprisPlayer.identity || "MEDIA").toUpperCase();
+            }
+            readonly property string trackArtistText: {
+                if (!root.mprisPlayer) return "";
+                const a = (root.mprisPlayer.trackArtist || "").trim();
+                return a !== "" ? ("MED-01 // " + a) : "MED-01 // PLAYING";
+            }
+            readonly property real textViewportW: 152
+            readonly property real loopGap: 24
+
+            TextMetrics {
+                id: titleMetrics
+                font.family: Theme.codeTagFont
+                font.pixelSize: 9
+                font.bold: true
+                font.letterSpacing: Theme.trackingTight
+                text: mediaModule.trackTitleText
+            }
+
+            TextMetrics {
+                id: artistMetrics
+                font.family: Theme.fontFamily
+                font.pixelSize: 8
+                text: mediaModule.trackArtistText
+            }
+
+            readonly property real rawTitleW: Math.ceil(titleMetrics.advanceWidth)
+            readonly property real rawArtistW: Math.ceil(artistMetrics.advanceWidth)
+            readonly property bool titleOverflow: rawTitleW > textViewportW
+            readonly property bool artistOverflow: rawArtistW > textViewportW
+
+            Rectangle {
+                anchors.fill: parent
+                radius: root.uiRadius
+                color: "transparent"
+                border.width: 1
+                border.color: mediaModule.isPlaying ? root.stateAccent : Theme.border
+                opacity: 0.85
+            }
+
+            Rectangle {
+                id: mediaInner
+                anchors.fill: parent
+                anchors.margins: 3
+                radius: root.uiRadius
+                color: Theme.card
+                clip: true
+
+                readonly property color fgMain: Theme.contrastOn(color)
+                readonly property color fgSub: Qt.rgba(fgMain.r, fgMain.g, fgMain.b, 0.72)
+
+                BarModuleHalftone {
+                    dotColor: root.stateAccent
+                    dotAlpha: 0.34
+                    fadeRatio: 0.55
+                }
+
+                RowLayout {
+                    id: mediaRow
+                    anchors.fill: parent
+                    anchors.leftMargin: 6
+                    anchors.rightMargin: 6
+                    spacing: 7
+
+                    // 0px radius album art or fallback glyph
+                    Rectangle {
+                        Layout.preferredWidth: 32
+                        Layout.preferredHeight: 32
+                        radius: root.uiRadius
+                        color: Theme.cardAlt
+                        border.width: 1
+                        border.color: Theme.border
+                        clip: true
+
+                        Image {
+                            id: coverImg
+                            anchors.fill: parent
+                            source: (root.mprisPlayer && root.mprisPlayer.trackArtUrl) ? root.mprisPlayer.trackArtUrl : ""
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true
+                            cache: true
+                            visible: status === Image.Ready
+                        }
+
+                        Text {
+                            visible: coverImg.status !== Image.Ready
+                            anchors.centerIn: parent
+                            text: "󰎈"
+                            color: root.stateAccent
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 13
+                        }
+                    }
+
+                    // Fixed-width track metadata with infinite marquee
+                    ColumnLayout {
+                        Layout.preferredWidth: mediaModule.textViewportW
+                        Layout.maximumWidth: mediaModule.textViewportW
+                        spacing: 2
+
+                        // Title infinite marquee viewport
+                        Item {
+                            id: titleViewport
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 13
+                            clip: true
+
+                            property real scrollX: 0
+
+                            function resetScroll() {
+                                titleMarquee.stop();
+                                scrollX = 0;
+                                if (mediaModule.visible && mediaModule.isPlaying && mediaModule.titleOverflow)
+                                    titleMarquee.restart();
+                            }
+
+                            Connections {
+                                target: mediaModule
+                                function onTrackTitleTextChanged() { titleViewport.resetScroll(); }
+                                function onIsPlayingChanged() { titleViewport.resetScroll(); }
+                                function onVisibleChanged() { titleViewport.resetScroll(); }
+                            }
+
+                            SequentialAnimation {
+                                id: titleMarquee
+                                running: mediaModule.visible && mediaModule.isPlaying && mediaModule.titleOverflow
+                                loops: Animation.Infinite
+
+                                PauseAnimation { duration: 1000 }
+                                NumberAnimation {
+                                    target: titleViewport
+                                    property: "scrollX"
+                                    from: 0
+                                    to: -(mediaModule.rawTitleW + mediaModule.loopGap)
+                                    duration: Math.max(2200, (mediaModule.rawTitleW + mediaModule.loopGap) * 26)
+                                    easing.type: Easing.Linear
+                                }
+                                PropertyAction { target: titleViewport; property: "scrollX"; value: 0 }
+                            }
+
+                            Row {
+                                x: titleViewport.scrollX
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: mediaModule.loopGap
+
+                                Text {
+                                    text: mediaModule.trackTitleText
+                                    color: mediaInner.fgMain
+                                    font.family: Theme.codeTagFont
+                                    font.pixelSize: 9
+                                    font.bold: true
+                                    font.letterSpacing: Theme.trackingTight
+                                }
+
+                                Text {
+                                    visible: mediaModule.titleOverflow
+                                    text: mediaModule.trackTitleText
+                                    color: mediaInner.fgMain
+                                    font.family: Theme.codeTagFont
+                                    font.pixelSize: 9
+                                    font.bold: true
+                                    font.letterSpacing: Theme.trackingTight
+                                }
+                            }
+                        }
+
+                        // Artist infinite marquee viewport
+                        Item {
+                            id: artistViewport
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 11
+                            clip: true
+
+                            property real scrollX: 0
+
+                            function resetScroll() {
+                                artistMarquee.stop();
+                                scrollX = 0;
+                                if (mediaModule.visible && mediaModule.isPlaying && mediaModule.artistOverflow)
+                                    artistMarquee.restart();
+                            }
+
+                            Connections {
+                                target: mediaModule
+                                function onTrackArtistTextChanged() { artistViewport.resetScroll(); }
+                                function onIsPlayingChanged() { artistViewport.resetScroll(); }
+                                function onVisibleChanged() { artistViewport.resetScroll(); }
+                            }
+
+                            SequentialAnimation {
+                                id: artistMarquee
+                                running: mediaModule.visible && mediaModule.isPlaying && mediaModule.artistOverflow
+                                loops: Animation.Infinite
+
+                                PauseAnimation { duration: 1200 }
+                                NumberAnimation {
+                                    target: artistViewport
+                                    property: "scrollX"
+                                    from: 0
+                                    to: -(mediaModule.rawArtistW + mediaModule.loopGap)
+                                    duration: Math.max(2400, (mediaModule.rawArtistW + mediaModule.loopGap) * 28)
+                                    easing.type: Easing.Linear
+                                }
+                                PropertyAction { target: artistViewport; property: "scrollX"; value: 0 }
+                            }
+
+                            Row {
+                                x: artistViewport.scrollX
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: mediaModule.loopGap
+
+                                Text {
+                                    text: mediaModule.trackArtistText
+                                    color: mediaInner.fgSub
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: 8
+                                }
+
+                                Text {
+                                    visible: mediaModule.artistOverflow
+                                    text: mediaModule.trackArtistText
+                                    color: mediaInner.fgSub
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: 8
+                                }
+                            }
+                        }
+                    }
+
+                    // Tactile transport buttons
+                    Row {
+                        spacing: 3
+
+                        Repeater {
+                            model: [
+                                { id: "prev", glyph: "󰒮" },
+                                { id: "play", glyph: mediaModule.isPlaying ? "󰏤" : "󰐊" },
+                                { id: "next", glyph: "󰒭" }
+                            ]
+
+                            delegate: Rectangle {
+                                required property var modelData
+                                width: 22
+                                height: 22
+                                radius: root.uiRadius
+                                color: mBtnHover.containsMouse ? root.stateAccent : Theme.cardAlt
+                                border.width: 1
+                                border.color: mBtnHover.containsMouse ? root.stateAccent : Theme.border
+
+                                Behavior on color { ColorAnimation { duration: Theme.animFast } }
+
+                                transform: Translate {
+                                    y: mBtnHover.pressed ? 1 : (mBtnHover.containsMouse ? -1 : 0)
+                                    Behavior on y { NumberAnimation { duration: 60; easing.type: Easing.OutCubic } }
+                                }
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: modelData.glyph
+                                    color: Theme.contrastOn(parent.color)
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: 11
+                                }
+
+                                MouseArea {
+                                    id: mBtnHover
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        if (!root.mprisPlayer) return;
+                                        if (modelData.id === "prev" && root.mprisPlayer.canGoPrevious) root.mprisPlayer.previous();
+                                        else if (modelData.id === "play" && root.mprisPlayer.canTogglePlaying) root.mprisPlayer.togglePlaying();
+                                        else if (modelData.id === "next" && root.mprisPlayer.canGoNext) root.mprisPlayer.next();
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Bottom-center telemetry bar (unified double-frame + halftone)
         Row {
             anchors.bottom: parent.bottom
             anchors.horizontalCenter: parent.horizontalCenter
-            anchors.bottomMargin: 30
-            spacing: 12
+            anchors.bottomMargin: 28
+            spacing: 10
 
-            Rectangle {
-                implicitWidth: lockChipRow.implicitWidth + 20
+            Item {
+                implicitWidth: lockChipRow.implicitWidth + 24
                 implicitHeight: 30
-                radius: root.uiRadius
-                color: Theme.card
-                border.width: root.uiBorder
-                border.color: root.isError ? Theme.warn : (root.isUnlocking ? Theme.accent : Theme.border)
-                clip: true
 
-                Row {
-                    id: lockChipRow
-                    anchors.centerIn: parent
-                    spacing: 8
+                Rectangle {
+                    anchors.fill: parent
+                    radius: root.uiRadius
+                    color: "transparent"
+                    border.width: 1
+                    border.color: root.isError ? Theme.warn : (root.isUnlocking ? Theme.accent : Theme.border)
+                    opacity: 0.85
+                }
 
-                    Text {
-                        text: root.isUnlocking ? "" : ""
-                        color: "#ffffff"
-                        font.family: Theme.fontFamily
-                        font.pixelSize: 13
-                        anchors.verticalCenter: parent.verticalCenter
+                Rectangle {
+                    id: surfBg_2
+                    anchors.fill: parent
+                    anchors.margins: 3
+                    radius: root.uiRadius
+                    color: Theme.card
+                    clip: true
+
+                    BarModuleHalftone {
+                        dotColor: root.stateAccent
+                        dotAlpha: 0.36
+                        fadeRatio: 0.65
                     }
-                    Text {
-                        text: root.isUnlocking
-                            ? "LCK-01 // 解除中 // UNLOCKING"
-                            : (LockState.busy ? "LCK-01 // 検証中 // BUSY" : "LCK-01 // ロック中 // LOCKED")
-                        color: "#ffffff"
-                        font.family: root.uiCjkFont
-                        font.pixelSize: 11
-                        font.bold: true
-                        font.letterSpacing: Theme.trackingWide
-                        anchors.verticalCenter: parent.verticalCenter
+
+                    Row {
+                        id: lockChipRow
+                        anchors.centerIn: parent
+                        spacing: 7
+
+                        Text {
+                            text: root.isUnlocking ? "" : ""
+                            color: root.stateAccent
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 12
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                        Text {
+                            text: root.isUnlocking
+                                ? "解除中 // UNLOCKING"
+                                : (LockState.busy ? "検証中 // BUSY" : "ロック中 // LOCKED")
+                            color: Theme.contrastOn(surfBg_2.color)
+                            font.family: root.uiCjkFont
+                            font.pixelSize: 10
+                            font.bold: true
+                            font.letterSpacing: Theme.trackingWide
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
                     }
                 }
             }
 
-            Rectangle {
+            Item {
                 visible: CapsLock.active && !root.isUnlocking
-                implicitWidth: capsRow.implicitWidth + 20
+                implicitWidth: capsRow.implicitWidth + 24
                 implicitHeight: 30
-                radius: root.uiRadius
-                color: Theme.warn
-                border.width: root.uiBorder
-                border.color: Theme.text
-                clip: true
 
-                Row {
-                    id: capsRow
-                    anchors.centerIn: parent
-                    spacing: 6
+                Rectangle {
+                    anchors.fill: parent
+                    radius: root.uiRadius
+                    color: "transparent"
+                    border.width: 1
+                    border.color: Theme.warn
+                }
 
-                    Text {
-                        text: "󰪛"
-                        color: "#ffffff"
-                        font.family: Theme.fontFamily
-                        font.pixelSize: 13
-                        anchors.verticalCenter: parent.verticalCenter
+                Rectangle {
+                    id: surfBg_3
+                    anchors.fill: parent
+                    anchors.margins: 3
+                    radius: root.uiRadius
+                    color: Theme.warn
+                    clip: true
+
+                    BarModuleHalftone {
+                        dotColor: Theme.contrastOn(surfBg_3.color)
+                        dotAlpha: 0.35
+                        fadeRatio: 0.65
                     }
-                    Text {
-                        text: "KBD-01 // CAPS ON"
-                        color: "#ffffff"
-                        font.family: Theme.codeTagFont
-                        font.pixelSize: Theme.codeTagSize
-                        font.bold: true
-                        font.letterSpacing: Theme.trackingWide
-                        anchors.verticalCenter: parent.verticalCenter
+
+                    Row {
+                        id: capsRow
+                        anchors.centerIn: parent
+                        spacing: 6
+
+                        Text {
+                            text: "󰪛"
+                            color: Theme.contrastOn(surfBg_3.color)
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 12
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                        Text {
+                            text: "KBD-01 // CAPS ON"
+                            color: Theme.contrastOn(surfBg_3.color)
+                            font.family: Theme.codeTagFont
+                            font.pixelSize: Theme.codeTagSize
+                            font.bold: true
+                            font.letterSpacing: Theme.trackingWide
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
                     }
                 }
             }
 
-            Rectangle {
-                id: batChip
+            Item {
+                id: batChipWrap
                 readonly property var bat: UPower.displayDevice
                 readonly property int pct: bat ? Math.round(bat.percentage * 100) : 0
                 readonly property bool charging: bat && bat.state === UPowerDeviceState.Charging
@@ -942,53 +1493,170 @@ Item {
                 readonly property int litBlocks: Math.max(0, Math.min(5, Math.ceil(pct / 20)))
 
                 visible: bat && bat.isPresent && bat.isLaptopBattery
-                implicitWidth: batRow.implicitWidth + 20
+                implicitWidth: batRow.implicitWidth + 24
                 implicitHeight: 30
-                radius: root.uiRadius
-                color: Theme.card
-                border.width: root.uiBorder
-                border.color: crit ? Theme.warn : (low ? Theme.accentWarn2 : Theme.border)
-                clip: true
 
-                Row {
-                    id: batRow
-                    anchors.centerIn: parent
-                    spacing: 8
+                Rectangle {
+                    anchors.fill: parent
+                    radius: root.uiRadius
+                    color: "transparent"
+                    border.width: 1
+                    border.color: batChipWrap.crit ? Theme.warn : (batChipWrap.low ? Theme.accentWarn2 : Theme.border)
+                    opacity: 0.85
+                }
 
-                    Text {
-                        text: batChip.charging ? "" : "PWR"
-                        color: "#ffffff"
-                        font.family: Theme.fontFamily
-                        font.pixelSize: 11
-                        font.bold: true
-                        anchors.verticalCenter: parent.verticalCenter
+                Rectangle {
+                    id: batChip
+                    anchors.fill: parent
+                    anchors.margins: 3
+                    radius: root.uiRadius
+                    color: Theme.card
+                    clip: true
+
+                    BarModuleHalftone {
+                        dotColor: batChipWrap.crit ? Theme.warn : (batChipWrap.low ? Theme.accentWarn2 : root.stateAccent)
+                        dotAlpha: 0.35
+                        fadeRatio: 0.65
                     }
 
                     Row {
-                        spacing: 3
-                        anchors.verticalCenter: parent.verticalCenter
+                        id: batRow
+                        anchors.centerIn: parent
+                        spacing: 8
 
-                        Repeater {
-                            model: 5
-                            Rectangle {
-                                required property int index
-                                width: 7
-                                height: 12
-                                radius: root.uiRadius
-                                color: index < batChip.litBlocks
-                                    ? (batChip.crit ? Theme.warn : (batChip.low ? Theme.accentWarn2 : Theme.accentSoft))
-                                    : Theme.cardAlt
+                        Text {
+                            text: batChipWrap.charging ? "" : "PWR"
+                            color: Theme.contrastOn(batChip.color)
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 10
+                            font.bold: true
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+
+                        Row {
+                            spacing: 3
+                            anchors.verticalCenter: parent.verticalCenter
+
+                            Repeater {
+                                model: 5
+                                Rectangle {
+                                    required property int index
+                                    width: 7
+                                    height: 11
+                                    radius: root.uiRadius
+                                    color: index < batChipWrap.litBlocks
+                                        ? (batChipWrap.crit ? Theme.warn : (batChipWrap.low ? Theme.accentWarn2 : Theme.accentSoft))
+                                        : Theme.cardAlt
+                                }
+                            }
+                        }
+
+                        Text {
+                            text: batChipWrap.pct + "%"
+                            color: Theme.contrastOn(batChip.color)
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 10
+                            font.bold: true
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                    }
+                }
+            }
+        }
+
+        // Bottom-right: Two-click confirmed power controls (SUSPEND / REBOOT / POWEROFF)
+        Row {
+            anchors.bottom: parent.bottom
+            anchors.right: parent.right
+            anchors.bottomMargin: 28
+            anchors.rightMargin: 38
+            spacing: 6
+
+            Repeater {
+                model: [
+                    { id: "suspend",  glyph: "󰤄", label: "SLP" },
+                    { id: "reboot",   glyph: "󰜉", label: "RBT" },
+                    { id: "poweroff", glyph: "󰐥", label: "OFF" }
+                ]
+
+                delegate: Item {
+                    id: pwrBtn
+                    required property var modelData
+                    readonly property bool armed: root.armedPowerAction === modelData.id
+                    readonly property bool hot: armed || pwrHover.containsMouse
+                    readonly property color btnAccent: armed ? Theme.warn : root.stateAccent
+
+                    implicitWidth: pwrBtnRow.implicitWidth + 18
+                    implicitHeight: 30
+
+                    Behavior on implicitWidth {
+                        NumberAnimation { duration: Theme.animFast; easing.type: Theme.easeOut }
+                    }
+
+                    transform: Translate {
+                        y: pwrHover.pressed ? 1 : (pwrHover.containsMouse ? -1 : 0)
+                        Behavior on y { NumberAnimation { duration: 60; easing.type: Easing.OutCubic } }
+                    }
+
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: root.uiRadius
+                        color: "transparent"
+                        border.width: 1
+                        border.color: pwrBtn.btnAccent
+                        opacity: pwrBtn.hot ? 1.0 : 0.65
+
+                        Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
+                        Behavior on border.color { ColorAnimation { duration: Theme.animFast } }
+                    }
+
+                    Rectangle {
+                        id: pwrInner
+                        anchors.fill: parent
+                        anchors.margins: 3
+                        radius: root.uiRadius
+                        color: pwrBtn.hot ? pwrBtn.btnAccent : Theme.card
+                        clip: true
+
+                        Behavior on color { ColorAnimation { duration: Theme.animFast } }
+
+                        BarModuleHalftone {
+                            dotColor: pwrBtn.hot ? Theme.contrastOn(pwrInner.color) : pwrBtn.btnAccent
+                            dotAlpha: pwrBtn.hot ? 0.42 : 0.34
+                            fadeRatio: 0.75
+                        }
+
+                        Row {
+                            id: pwrBtnRow
+                            anchors.centerIn: parent
+                            spacing: 5
+
+                            Text {
+                                text: pwrBtn.modelData.glyph
+                                color: pwrBtn.hot ? Theme.contrastOn(pwrInner.color) : (pwrBtn.modelData.id === "poweroff" ? Theme.warn : Theme.contrastOn(pwrInner.color))
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 11
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+
+                            Text {
+                                text: pwrBtn.armed ? "CONFIRM?" : pwrBtn.modelData.label
+                                color: Theme.contrastOn(pwrInner.color)
+                                font.family: Theme.codeTagFont
+                                font.pixelSize: 9
+                                font.bold: true
+                                font.letterSpacing: Theme.trackingTight
+                                anchors.verticalCenter: parent.verticalCenter
                             }
                         }
                     }
 
-                    Text {
-                        text: batChip.pct + "%"
-                        color: "#ffffff"
-                        font.family: Theme.fontFamily
-                        font.pixelSize: 11
-                        font.bold: true
-                        anchors.verticalCenter: parent.verticalCenter
+                    MouseArea {
+                        id: pwrHover
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.triggerPowerAction(pwrBtn.modelData.id)
                     }
                 }
             }

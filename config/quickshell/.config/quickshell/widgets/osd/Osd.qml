@@ -237,6 +237,7 @@ PanelWindow {
 
                 // Inverted mode badge with fixed width in bar mode
                 Rectangle {
+                    id: surfBg_1
                     anchors.verticalCenter: parent.verticalCenter
                     implicitWidth: osdWindow.isBarMode ? 52 : (badgeRow.implicitWidth + 12)
                     implicitHeight: 24
@@ -253,7 +254,7 @@ PanelWindow {
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: osdWindow.osdIcon()
-                            color: "#ffffff"
+                            color: Theme.contrastOn(surfBg_1.color)
                             font.family: Theme.fontFamily
                             font.pixelSize: 13
                         }
@@ -261,7 +262,7 @@ PanelWindow {
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: osdWindow.osdJpTag()
-                            color: "#ffffff"
+                            color: Theme.contrastOn(surfBg_1.color)
                             font.family: Theme.cjkFont
                             font.pixelSize: 10
                             font.bold: true
@@ -299,7 +300,7 @@ PanelWindow {
                     horizontalAlignment: osdWindow.isBarMode ? Text.AlignRight : Text.AlignLeft
                     elide: Text.ElideRight
                     text: osdWindow.osdLabelText()
-                    color: "#ffffff"
+                    color: Theme.contrastOn(card.color)
                     font.family: Theme.fontFamily
                     font.pixelSize: 11
                     font.bold: true
