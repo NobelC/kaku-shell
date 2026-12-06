@@ -3,19 +3,49 @@ import Quickshell
 import "../../services"
 import "../common"
 
+// Updated Clock bar module to display live Pomodoro countdown while active
 Item {
     id: root
     implicitWidth: clockRow.implicitWidth + 20
     implicitHeight: 24
 
+    Behavior on implicitWidth {
+        NumberAnimation { duration: Theme.animMedium; easing.type: Theme.easeOut }
+    }
+
     readonly property var enLocale: Qt.locale("en_US")
-    readonly property bool isActive: mouseArea.containsMouse || Niri.activeBarMenu === "dashboard"
+    readonly property bool isActive: mouseArea.containsMouse || ClockService.studioOpen
     readonly property color activeColor: Theme.accent
-    readonly property color fgColor: "#ffffff"
+    readonly property color fgColor: Theme.contrastOn(root.isActive ? root.activeColor : Theme.card)
 
     SystemClock {
         id: sysClock
         precision: SystemClock.Minutes
+    }
+
+    z: (mouseArea.containsMouse || mouseArea.pressed || root.isActive) ? 4 : 0
+
+    // Tactile lift on hover and press
+    transform: Translate {
+        id: barTactileTx
+        x: mouseArea.pressed ? 1 : (mouseArea.containsMouse ? -1 : 0)
+        y: mouseArea.pressed ? 1 : (mouseArea.containsMouse ? -1 : 0)
+        Behavior on x { NumberAnimation { duration: 60; easing.type: Easing.OutCubic } }
+        Behavior on y { NumberAnimation { duration: 60; easing.type: Easing.OutCubic } }
+    }
+
+    // Hard offset shadow on hover and click
+    Rectangle {
+        z: -1
+        x: 1 - barTactileTx.x
+        y: 1 - barTactileTx.y
+        width: parent.width
+        height: parent.height
+        radius: Theme.radius
+        color: root.activeColor
+        opacity: (mouseArea.containsMouse || mouseArea.pressed || root.isActive) ? 0.72 : 0.0
+        Behavior on opacity { NumberAnimation { duration: 60 } }
+        Behavior on color { ColorAnimation { duration: 60 } }
     }
 
     // Outer 1px frame
@@ -24,7 +54,7 @@ Item {
         radius: Theme.radius
         color: "transparent"
         border.width: 1
-        border.color: Theme.accentSoft
+        border.color: root.activeColor
         opacity: root.isActive ? 1.0 : 0.65
 
         Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
@@ -34,7 +64,7 @@ Item {
     // Inner fill with inverted left halftone
     Rectangle {
         anchors.fill: parent
-        anchors.margins: 3
+        anchors.margins: 1
         radius: Theme.radius
         color: root.isActive ? root.activeColor : Theme.card
         clip: true
@@ -42,7 +72,7 @@ Item {
         Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
         BarModuleHalftone {
-            dotColor: root.isActive ? "#ffffff" : root.activeColor
+            dotColor: root.isActive ? Theme.contrastOn(root.activeColor) : root.activeColor
             dotAlpha: root.isActive ? 0.48 : 0.42
         }
     }
@@ -66,13 +96,15 @@ Item {
 
         FlipDigit {
             anchors.verticalCenter: parent.verticalCenter
-            value: root.enLocale.toString(sysClock.date, "hh")
+            // Use explicit 24-hour format
+            value: root.enLocale.toString(sysClock.date, "HH")
             fontFamily: Theme.fontFamily
             fontSize: 11
             fontBold: true
             letterSpacing: Theme.trackingNormal
             textColor: root.fgColor
             showPlaque: false
+            seamColor: "transparent"
         }
 
         Text {
@@ -95,26 +127,24 @@ Item {
             letterSpacing: Theme.trackingNormal
             textColor: root.fgColor
             showPlaque: false
+            seamColor: "transparent"
         }
 
-        Text {
-            anchors.verticalCenter: parent.verticalCenter
-            text: root.enLocale.toString(sysClock.date, " AP").toUpperCase()
-            color: root.fgColor
-            font.family: Theme.fontFamily
-            font.pixelSize: 11
-            font.bold: true
-            font.letterSpacing: Theme.trackingNormal
-
-            Behavior on color { ColorAnimation { duration: Theme.animFast } }
-        }
     }
 
     MouseArea {
         id: mouseArea
         anchors.fill: parent
         hoverEnabled: true
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
         cursorShape: Qt.PointingHandCursor
-        onClicked: Niri.toggleBarMenu("dashboard")
+
+        onClicked: mouse => {
+            if (mouse.button === Qt.RightButton) {
+                ClockService.togglePomo();
+            } else {
+                ClockService.toggleStudio();
+            }
+        }
     }
 }
