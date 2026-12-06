@@ -59,7 +59,7 @@ Item {
                     color: "transparent"
                     border.width: 1
                     // Use light accentSoft only on focused workspace; match card tone when occupied
-                    border.color: block.isActive ? Theme.accentSoft : Theme.card
+                    border.color: block.isActive ? Theme.accent : Theme.card
                     opacity: (block.isActive || block.hasWindows) ? 1.0 : (wsHover.containsMouse ? 0.55 : 0.0)
 
                     Behavior on opacity { NumberAnimation { duration: Theme.animFast } }

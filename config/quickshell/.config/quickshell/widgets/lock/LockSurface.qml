@@ -1593,11 +1593,6 @@ Item {
                         NumberAnimation { duration: Theme.animFast; easing.type: Theme.easeOut }
                     }
 
-                    transform: Translate {
-                        y: pwrHover.pressed ? 1 : (pwrHover.containsMouse ? -1 : 0)
-                        Behavior on y { NumberAnimation { duration: 60; easing.type: Easing.OutCubic } }
-                    }
-
                     Rectangle {
                         anchors.fill: parent
                         radius: root.uiRadius
@@ -1613,7 +1608,7 @@ Item {
                     Rectangle {
                         id: pwrInner
                         anchors.fill: parent
-                        anchors.margins: 3
+                        anchors.margins: 1
                         radius: root.uiRadius
                         color: pwrBtn.hot ? pwrBtn.btnAccent : Theme.card
                         clip: true
@@ -1649,6 +1644,34 @@ Item {
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                         }
+                    }
+
+                    // Hover scale, tactile offset, and hard shadow for power actions
+                    z: pwrHover.containsMouse ? 4 : (pwrBtn.armed ? 2 : 0)
+                    scale: pwrHover.pressed ? 0.97 : (pwrHover.containsMouse ? 1.04 : 1.0)
+                    Behavior on scale { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
+
+                    transform: Translate {
+                        id: pwrTactileTx
+                        x: pwrHover.pressed ? 1 : (pwrHover.containsMouse ? -1 : 0)
+                        y: pwrHover.pressed ? 1 : (pwrHover.containsMouse ? -1 : 0)
+                        Behavior on x { NumberAnimation { duration: 70; easing.type: Easing.OutCubic } }
+                        Behavior on y { NumberAnimation { duration: 70; easing.type: Easing.OutCubic } }
+                    }
+
+                    Rectangle {
+                        z: -1
+                        x: 1 - pwrTactileTx.x
+                        y: 1 - pwrTactileTx.y
+                        width: parent.width
+                        height: parent.height
+                        radius: root.uiRadius
+                        color: (pwrBtn.armed || pwrHover.containsMouse)
+                            ? (pwrBtn.modelData.id === "poweroff" ? Theme.warn : Theme.accent)
+                            : Theme.border
+                        opacity: (pwrBtn.armed || pwrHover.containsMouse) ? 0.80 : 0.45
+                        Behavior on color { ColorAnimation { duration: Theme.animFast } }
+                        Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
                     }
 
                     MouseArea {
