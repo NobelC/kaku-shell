@@ -6,6 +6,12 @@ import Quickshell.Io
 Singleton {
     id: root
 
+
+    // Added geographic telemetry properties from existing Open-Meteo payload
+    property real geoLat: 0.0
+    property real geoLon: 0.0
+    property real elevation: -1.0
+    property int geoHumidity: -1
     // Location state (overridable via WEATHER_LAT, WEATHER_LON, WEATHER_LOC)
     property string lat: Quickshell.env("WEATHER_LAT") || "0.0"
     property string lon: Quickshell.env("WEATHER_LON") || "0.0"
@@ -26,6 +32,12 @@ Singleton {
                 if (!raw) return;
                 try {
                     const info = JSON.parse(raw);
+                    if (info && info.latitude !== undefined) root.geoLat = Number(info.latitude);
+                    if (info && info.longitude !== undefined) root.geoLon = Number(info.longitude);
+                    if (info && info.lat !== undefined && root.geoLat === 0) root.geoLat = Number(info.lat);
+                    if (info && info.lon !== undefined && root.geoLon === 0) root.geoLon = Number(info.lon);
+                    if (info && info.elevation !== undefined) root.elevation = Number(info.elevation);
+                    if (info && info.current && info.current.relative_humidity_2m !== undefined) root.geoHumidity = Math.round(Number(info.current.relative_humidity_2m));
                     if (info.status === "success" && info.lat !== undefined && info.lon !== undefined) {
                         if (!Quickshell.env("WEATHER_LAT")) root.lat = String(info.lat);
                         if (!Quickshell.env("WEATHER_LON")) root.lon = String(info.lon);
@@ -111,6 +123,12 @@ Singleton {
                 }
                 try {
                     const data = JSON.parse(raw);
+                    if (data && data.latitude !== undefined) root.geoLat = Number(data.latitude);
+                    if (data && data.longitude !== undefined) root.geoLon = Number(data.longitude);
+                    if (data && data.lat !== undefined && root.geoLat === 0) root.geoLat = Number(data.lat);
+                    if (data && data.lon !== undefined && root.geoLon === 0) root.geoLon = Number(data.lon);
+                    if (data && data.elevation !== undefined) root.elevation = Number(data.elevation);
+                    if (data && data.current && data.current.relative_humidity_2m !== undefined) root.geoHumidity = Math.round(Number(data.current.relative_humidity_2m));
                     if (data.current) {
                         root.temp = Number(data.current.temperature_2m);
                         root.feelsLike = Number(data.current.apparent_temperature);

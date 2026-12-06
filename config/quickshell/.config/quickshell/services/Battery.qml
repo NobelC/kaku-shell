@@ -7,6 +7,50 @@ import Quickshell.Services.UPower
 Singleton {
     id: root
 
+
+    // Added BatteryStudio overlay state and lightweight telemetry cache
+    property bool studioOpen: false
+    property bool studioAlive: false
+    property var studioWattHistory: []
+    property var studioCache: ({})
+
+    function openStudio() {
+        Niri.closeBarMenu();
+        root.refresh();
+        unloadGuard.stop();
+        root.studioAlive = true;
+        root.studioOpen = true;
+    }
+
+    function closeStudio() {
+        root.studioOpen = false;
+        unloadGuard.restart();
+    }
+
+    function finishClose() {
+        unloadGuard.stop();
+        if (!root.studioOpen) {
+            root.studioAlive = false;
+        }
+    }
+
+    // Fallback timer to unload studio if close animation is interrupted
+    Timer {
+        id: unloadGuard
+        interval: 280
+        repeat: false
+        onTriggered: {
+            if (!root.studioOpen) root.studioAlive = false;
+        }
+    }
+
+    function toggleStudio() {
+        if (root.studioOpen) {
+            root.closeStudio();
+        } else {
+            root.openStudio();
+        }
+    }
     // UPower state
     readonly property var upowerDev: UPower.displayDevice
     readonly property bool hasUPower: upowerDev !== null && upowerDev !== undefined && upowerDev.isPresent && upowerDev.isLaptopBattery
@@ -106,7 +150,7 @@ Singleton {
     // Actions and refresh
     Timer {
         interval: 4000
-        running: Niri.activeBarMenu === "battery" || Niri.activeBarMenu === "performance"
+        running: root.studioOpen || Niri.activeBarMenu === "performance"
         repeat: true
         triggeredOnStart: true
         onTriggered: root.refresh()

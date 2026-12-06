@@ -6,6 +6,60 @@ import Quickshell.Networking
 Singleton {
     id: root
 
+
+    // Added NetworkStudio overlay state and helpers
+    property bool studioOpen: false
+    property bool studioAlive: false
+    // Cached last radar snapshot for instant window reopen
+    property var radarCacheNetworks: []
+    property var radarCacheSaved: []
+    property int radarCacheCount24: 0
+    property int radarCacheCount5: 0
+    property int radarCacheCount6: 0
+    property int radarCacheOpenCount: 0
+    property string radarCacheIface: "--"
+    property string radarCacheDriver: "--"
+    property string radarCacheMac: "--:--:--:--:--:--"
+    property string radarCacheIp: "--"
+    property string radarCacheGw: "--"
+    property string radarCacheTxPwr: "--"
+
+    function openStudio() {
+        Niri.closeBarMenu();
+        unloadGuard.stop();
+        root.studioAlive = true;
+        root.studioOpen = true;
+    }
+
+    function closeStudio() {
+        root.studioOpen = false;
+        unloadGuard.restart();
+    }
+
+    function finishClose() {
+        unloadGuard.stop();
+        if (!root.studioOpen) {
+            root.studioAlive = false;
+        }
+    }
+
+    // Fallback timer to unload studio if close animation is interrupted
+    Timer {
+        id: unloadGuard
+        interval: 280
+        repeat: false
+        onTriggered: {
+            if (!root.studioOpen) root.studioAlive = false;
+        }
+    }
+
+    function toggleStudio() {
+        if (root.studioOpen) {
+            root.closeStudio();
+        } else {
+            root.openStudio();
+        }
+    }
     // Network state
     readonly property bool wifiEnabled: Networking.wifiEnabled !== false
 

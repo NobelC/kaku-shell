@@ -16,6 +16,7 @@ Singleton {
     property string lastRawJson: ""
 
     property bool studioOpen: false
+    property bool studioAlive: false
     property string studioTarget: ""
 
     readonly property int _screenCount: Quickshell.screens ? Quickshell.screens.length : 0
@@ -60,15 +61,45 @@ Singleton {
     }
 
     // Actions
+    // Added toggleStudio helper for direct bar icon activation
+    function toggleStudio(name) {
+        if (root.studioOpen) {
+            root.closeStudio();
+        } else {
+            Niri.closeBarMenu();
+            root.openStudio(name || root.primary);
+        }
+    }
+
     function openStudio(name) {
         Niri.closeBarMenu();
         root.studioTarget = name || root.primary;
         root.refresh();
+        unloadGuard.stop();
+        root.studioAlive = true;
         root.studioOpen = true;
     }
 
     function closeStudio() {
         root.studioOpen = false;
+        unloadGuard.restart();
+    }
+
+    function finishClose() {
+        unloadGuard.stop();
+        if (!root.studioOpen) {
+            root.studioAlive = false;
+        }
+    }
+
+    // Fallback timer to unload studio if close animation is interrupted
+    Timer {
+        id: unloadGuard
+        interval: 280
+        repeat: false
+        onTriggered: {
+            if (!root.studioOpen) root.studioAlive = false;
+        }
     }
 
     function applyConfig(name, mode, scale, transform, workMode, position) {
@@ -102,7 +133,7 @@ Singleton {
     // Poll periodically only while the menu or Display Studio is open
     Timer {
         interval: 2500
-        running: Niri.activeBarMenu === "displays" || root.studioOpen
+        running: root.studioOpen
         repeat: true
         triggeredOnStart: true
         onTriggered: root.refresh()

@@ -7,6 +7,57 @@ import Quickshell.Services.Notifications
 Singleton {
     id: root
 
+
+    // Added NotificationStudio overlay state and helpers
+    property bool studioOpen: false
+    property bool studioAlive: false
+
+    function openStudio() {
+        Niri.closeBarMenu();
+        unloadGuard.stop();
+        root.studioAlive = true;
+        root.studioOpen = true;
+    }
+
+    function closeStudio() {
+        root.studioOpen = false;
+        unloadGuard.restart();
+    }
+
+    function finishClose() {
+        unloadGuard.stop();
+        if (!root.studioOpen) {
+            root.studioAlive = false;
+        }
+    }
+
+    // Fallback timer to unload studio if close animation is interrupted
+    Timer {
+        id: unloadGuard
+        interval: 280
+        repeat: false
+        onTriggered: {
+            if (!root.studioOpen) root.studioAlive = false;
+        }
+    }
+
+    function toggleStudio() {
+        if (root.studioOpen) {
+            root.closeStudio();
+        } else {
+            root.openStudio();
+        }
+    }
+
+    function deleteHistoryItem(id) {
+        root.history = root.history.filter(n => n.id !== id);
+        if (typeof root.dismissPopup === "function") {
+            root.dismissPopup(id);
+        }
+        if (typeof root.saveHistory === "function") {
+            root.saveHistory();
+        }
+    }
     // Do Not Disturb schedule
     property bool dnd: false
     property bool scheduleEnabled: false

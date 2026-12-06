@@ -58,4 +58,15 @@ Singleton {
     function refresh() {
         if (root.deviceDir !== "") curFile.reload();
     }
+
+    // Set backlight percentage clamped to 5..100 floor
+    function setPercent(pct) {
+        const clamped = Math.max(5, Math.min(100, Math.round(pct)));
+        if (clamped === root.brightness) return;
+        Quickshell.execDetached(["brightnessctl", "--class=backlight", "set", clamped + "%"]);
+    }
+
+    function step(delta) {
+        root.setPercent(root.brightness + delta);
+    }
 }

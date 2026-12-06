@@ -6,6 +6,48 @@ import Quickshell.Io
 Singleton {
     id: root
 
+
+    // Added DashboardStudio overlay state and helpers
+    property bool studioOpen: false
+    property bool studioAlive: false
+
+    function openStudio() {
+        Niri.closeBarMenu();
+        if (typeof root.refresh === "function") root.refresh();
+        unloadGuard.stop();
+        root.studioAlive = true;
+        root.studioOpen = true;
+    }
+
+    function closeStudio() {
+        root.studioOpen = false;
+        unloadGuard.restart();
+    }
+
+    function finishClose() {
+        unloadGuard.stop();
+        if (!root.studioOpen) {
+            root.studioAlive = false;
+        }
+    }
+
+    // Fallback timer to unload studio if close animation is interrupted
+    Timer {
+        id: unloadGuard
+        interval: 280
+        repeat: false
+        onTriggered: {
+            if (!root.studioOpen) root.studioAlive = false;
+        }
+    }
+
+    function toggleStudio() {
+        if (root.studioOpen) {
+            root.closeStudio();
+        } else {
+            root.openStudio();
+        }
+    }
     // Live metrics (0.0 to 1.0)
     property real cpuUsage: 0.0
     property real memFraction: 0.0
@@ -165,7 +207,7 @@ Singleton {
 
     Timer {
         interval: 1500
-        running: Niri.activeBarMenu === "dashboard" || Niri.activeBarMenu === "performance"
+        running: root.studioOpen || Niri.activeBarMenu === "performance"
         repeat: true
         triggeredOnStart: true
         onTriggered: root.refresh()

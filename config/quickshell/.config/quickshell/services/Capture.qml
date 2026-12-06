@@ -6,6 +6,72 @@ import Quickshell.Io
 Singleton {
     id: root
 
+
+    // Added CaptureStudio overlay state and delayed capture launcher
+    property bool studioOpen: false
+    property bool studioAlive: false
+    property string _pendingStudioAction: ""
+
+    Timer {
+        id: studioDelayTimer
+        interval: 210
+        repeat: false
+        onTriggered: {
+            const act = root._pendingStudioAction;
+            root._pendingStudioAction = "";
+            if (!act) return;
+            const bin = Quickshell.env("HOME") + "/.local/bin/screen-capture";
+            Quickshell.execDetached([bin, act]);
+        }
+    }
+
+    function openStudio() {
+        Niri.closeBarMenu();
+        unloadGuard.stop();
+        root.studioAlive = true;
+        root.studioOpen = true;
+    }
+
+    function closeStudio() {
+        root.studioOpen = false;
+        unloadGuard.restart();
+    }
+
+    function finishClose() {
+        unloadGuard.stop();
+        if (!root.studioOpen) {
+            root.studioAlive = false;
+        }
+    }
+
+    // Fallback timer to unload studio if close animation is interrupted
+    Timer {
+        id: unloadGuard
+        interval: 280
+        repeat: false
+        onTriggered: {
+            if (!root.studioOpen) root.studioAlive = false;
+        }
+    }
+
+    function toggleStudio() {
+        if (root.studioOpen) {
+            root.closeStudio();
+        } else {
+            root.openStudio();
+        }
+    }
+
+    function runStudioAction(action) {
+        root.closeStudio();
+        if (action === "stop" || action === "open-shots" || action === "open-recs") {
+            const bin = Quickshell.env("HOME") + "/.local/bin/screen-capture";
+            Quickshell.execDetached([bin, action]);
+            return;
+        }
+        root._pendingStudioAction = action;
+        studioDelayTimer.restart();
+    }
     // Paths and capture state
     readonly property string home: Quickshell.env("HOME")
     readonly property string scriptPath: home + "/.local/bin/screen-capture"

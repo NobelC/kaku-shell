@@ -14,6 +14,44 @@ Singleton {
     property int temp: 4000
     readonly property bool active: mode !== "off"
 
+    // Studio modal lifecycle
+    property bool studioOpen: false
+    property bool studioAlive: false
+
+    function openStudio() {
+        Niri.closeBarMenu();
+        unloadGuard.stop();
+        root.studioAlive = true;
+        root.studioOpen = true;
+    }
+
+    function closeStudio() {
+        root.studioOpen = false;
+        unloadGuard.restart();
+    }
+
+    function finishClose() {
+        unloadGuard.stop();
+        if (!root.studioOpen) {
+            root.studioAlive = false;
+        }
+    }
+
+    function toggleStudio() {
+        if (root.studioOpen) root.closeStudio();
+        else root.openStudio();
+    }
+
+    // Fallback timer to unload studio if close animation is interrupted
+    Timer {
+        id: unloadGuard
+        interval: 280
+        repeat: false
+        onTriggered: {
+            if (!root.studioOpen) root.studioAlive = false;
+        }
+    }
+
     // State watcher
     FileView {
         id: stateFile
@@ -39,6 +77,22 @@ Singleton {
         Quickshell.execDetached([root.scriptPath, "auto"]);
     }
 
+    function setMode(targetMode) {
+        if (targetMode !== "on" && targetMode !== "off" && targetMode !== "auto") return;
+        Quickshell.execDetached([root.scriptPath, targetMode]);
+    }
+
+    function cycleMode() {
+        if (root.mode === "off") root.setMode("auto");
+        else if (root.mode === "auto") root.setMode("on");
+        else root.setMode("off");
+    }
+
+    function setTemp(kelvin) {
+        const clamped = Math.max(3000, Math.min(6000, Math.round(kelvin)));
+        Quickshell.execDetached([root.scriptPath, "temp", String(clamped)]);
+    }
+
     function stepTemp(delta) {
         Quickshell.execDetached([root.scriptPath, "step", String(delta)]);
     }
@@ -48,5 +102,6 @@ Singleton {
         target: "nightlight"
         function toggle(): void { root.toggle(); }
         function setAuto(): void { root.setAuto(); }
+        function studio(): void { root.toggleStudio(); }
     }
 }
