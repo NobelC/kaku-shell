@@ -12,3 +12,5 @@ config/spicetify/.config/spicetify/Themes/matugen/color.ini
 config/btop/.config/btop/themes/matugen.theme
 config/gtk/.config/gtk-3.0/colors.css
 config/gtk/.config/gtk-4.0/colors.css
+config/gh/.config/gh/hosts.yml
+config/gh/.config/gh/state.yml
