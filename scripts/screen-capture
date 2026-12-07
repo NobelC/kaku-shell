@@ -52,11 +52,11 @@ align_even_geom() {
 
 # Build high-quality wf-recorder arguments using Intel VA-API when available
 wf_recorder_args() {
-  local fps="${1:-60}" qp="${2:-18}"
+  local fps="${1:-60}" qp="${2:-14}"
   if [[ -c "$VAAPI_DEV" ]] && vainfo --display drm --device "$VAAPI_DEV" 2>/dev/null | grep -q "VAProfileH264High.*VAEntrypointEncSlice"; then
-    printf '%s\n' -c h264_vaapi -d "$VAAPI_DEV" -r "$fps" -p "qp=${qp}" -p "quality=1"
+    printf '%s\n' -c h264_vaapi -d "$VAAPI_DEV" -r "$fps"       -p "rc_mode=CQP" -p "qp=${qp}" -p "quality=1" -p "g=${fps}"       -p "color_primaries=bt709" -p "color_trc=bt709" -p "colorspace=bt709"
   else
-    printf '%s\n' -c libx264 -r "$fps" -x yuv420p -p "crf=16" -p "preset=veryfast"
+    printf '%s\n' -c libx264 -r "$fps" -x yuv420p -p "crf=${qp}" -p "preset=veryfast" -p "g=${fps}"
   fi
 }
 
@@ -166,7 +166,7 @@ cmd_record_region() {
   geom="$(align_even_geom "$geom")"
   file="$REC_DIR/rec-$(date '+%Y%m%d-%H%M%S').mp4"
   now="$(date +%s)"
-  mapfile -t enc_args < <(wf_recorder_args 60 18)
+  mapfile -t enc_args < <(wf_recorder_args 60 14)
   setsid -f wf-recorder "${enc_args[@]}" -g "$geom" -f "$file" >/dev/null 2>&1 &
   sleep 0.15
   local rpid
@@ -185,7 +185,7 @@ cmd_record_full() {
   out="$(niri msg --json focused-output 2>/dev/null | jq -r '.name // empty' || true)"
   file="$REC_DIR/rec-$(date '+%Y%m%d-%H%M%S').mp4"
   now="$(date +%s)"
-  mapfile -t enc_args < <(wf_recorder_args 60 18)
+  mapfile -t enc_args < <(wf_recorder_args 60 14)
   if [[ -n "$out" ]]; then
     setsid -f wf-recorder "${enc_args[@]}" -o "$out" -f "$file" >/dev/null 2>&1 &
   else
