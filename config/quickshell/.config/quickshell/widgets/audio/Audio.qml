@@ -71,7 +71,7 @@ Item {
         Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
         BarModuleHalftone {
-            dotColor: root.isActive ? Theme.textOnAccent : root.activeColor
+            dotColor: Theme.barDotOn(root.isActive, root.activeColor)
             dotAlpha: root.isActive ? 0.48 : 0.42
             fadeRatio: 0.85
         }
@@ -85,7 +85,7 @@ Item {
         // Volume glyph
         Text {
             text: root.volumeIcon()
-            color: root.isActive ? Theme.textOnAccent : (Audio.muted ? Theme.warn : Theme.accentSoft)
+            color: root.isActive ? Theme.contrastOn(root.activeColor) : Theme.barGlyphFor(Audio.muted ? Theme.warn : Theme.accent)
             font.family: Theme.fontFamily
             font.pixelSize: 12
 
@@ -96,14 +96,14 @@ Item {
         Rectangle {
             Layout.preferredWidth: 1
             Layout.preferredHeight: 10
-            color: root.isActive ? Theme.textOnAccent : Theme.border
+            color: root.isActive ? Theme.contrastOn(root.activeColor) : Theme.border
             opacity: 0.75
         }
 
         // Volume percentage or MUTE
         Text {
             text: Audio.muted ? "MUTE" : (Audio.volume + "%")
-            color: root.isActive ? Theme.textOnAccent : (Audio.muted ? Theme.warn : Theme.contrastOn(root.isActive ? root.activeColor : Theme.card))
+            color: root.isActive ? Theme.contrastOn(root.activeColor) : (Audio.muted ? Theme.warn : Theme.contrastOn(root.isActive ? root.activeColor : Theme.card))
             font.family: Theme.fontFamily
             font.pixelSize: 9
             font.bold: true

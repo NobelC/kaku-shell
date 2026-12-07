@@ -62,6 +62,43 @@ Singleton {
     readonly property color onInfo: contrastOn(info)
     readonly property color textOnAccent: onAccent
 
+    // Compute WCAG 2.1 contrast ratio between two colors
+    function contrastRatio(c1, c2) {
+        const l1 = luminanceOf(c1);
+        const l2 = luminanceOf(c2);
+        return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    }
+
+    // Ensure foreground color stands out against background with a minimum contrast ratio
+    function visibleOn(fgColor, bgColor, minRatio) {
+        const target = minRatio !== undefined ? minRatio : 3.2;
+        if (contrastRatio(fgColor, bgColor) >= target) return fgColor;
+        if (contrastRatio(root.accentSoft, bgColor) >= target) return root.accentSoft;
+        return contrastOn(bgColor);
+    }
+
+    // Semantic workspace tokens
+    readonly property color wsActiveFill: accent
+    readonly property color wsActiveFrame: accent
+    readonly property color wsOccupiedFill: card
+    readonly property color wsOccupiedFrame: card
+    readonly property color wsOccupiedDot: visibleOn(accent, card, 2.8)
+    readonly property color wsEmptyBorder: border
+
+    // Semantic bar module tokens and helpers
+    readonly property color barSurfaceIdle: card
+    readonly property color barTextIdle: onCard
+    readonly property color barDividerIdle: border
+    readonly property color barGlyphIdle: visibleOn(accent, card, 3.2)
+
+    function barGlyphFor(col) {
+        return visibleOn(col, root.card, 3.2);
+    }
+
+    function barDotOn(isActive, activeCol) {
+        return isActive ? contrastOn(activeCol) : visibleOn(activeCol, root.card, 2.5);
+    }
+
     // Typography tokens
     readonly property string fontFamily: "JetBrainsMono Nerd Font"
     readonly property real trackingTight: 0.6

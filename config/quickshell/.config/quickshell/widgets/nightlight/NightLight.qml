@@ -76,7 +76,7 @@ Item {
         Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
         BarModuleHalftone {
-            dotColor: root.isActive ? Theme.contrastOn(root.activeColor) : root.activeColor
+            dotColor: Theme.barDotOn(root.isActive, root.activeColor)
             dotAlpha: root.isActive ? 0.48 : 0.38
             fadeRatio: 0.85
         }
@@ -85,7 +85,7 @@ Item {
     Text {
         anchors.centerIn: parent
         text: root.glyph()
-        color: root.isActive ? Theme.contrastOn(root.activeColor) : root.iconColor()
+        color: root.isActive ? Theme.contrastOn(root.activeColor) : (NightLight.mode === "off" ? Theme.muted : Theme.barGlyphFor(root.activeColor))
         font.family: Theme.fontFamily
         font.pixelSize: 13
 

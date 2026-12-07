@@ -66,7 +66,7 @@ Item {
         Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
         BarModuleHalftone {
-            dotColor: root.isActive ? Theme.contrastOn(Theme.accent) : Theme.accent
+            dotColor: Theme.barDotOn(root.isActive, Theme.accent)
             dotAlpha: root.isActive ? 0.48 : 0.40
             fadeRatio: 0.85
         }
@@ -75,7 +75,7 @@ Item {
     Text {
         anchors.centerIn: parent
         text: Displays.count > 1 ? "󰍺" : "󰍹"
-        color: root.isActive ? Theme.contrastOn(Theme.accent) : (Displays.count > 1 ? Theme.accent : Theme.sub)
+        color: root.isActive ? Theme.contrastOn(Theme.accent) : (Displays.count > 1 ? Theme.barGlyphFor(Theme.accent) : Theme.sub)
         font.family: Theme.fontFamily
         font.pixelSize: 13
 

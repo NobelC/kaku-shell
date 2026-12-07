@@ -138,7 +138,7 @@ Item {
         Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
         BarModuleHalftone {
-            dotColor: root.isActive ? Theme.contrastOn(root.activeColor) : root.activeColor
+            dotColor: Theme.barDotOn(root.isActive, root.activeColor)
             dotAlpha: root.isActive ? 0.48 : 0.42
             fadeRatio: 0.85
         }
@@ -152,7 +152,7 @@ Item {
         // Playback state glyph
         Text {
             text: root.isPlaying ? "󰎈" : "󰏤"
-            color: root.isActive ? Theme.contrastOn(root.activeColor) : (root.isPlaying ? Theme.accentSoft : Theme.sub)
+            color: root.isActive ? Theme.contrastOn(root.activeColor) : (root.isPlaying ? Theme.barGlyphFor(Theme.accent) : Theme.sub)
             font.family: Theme.fontFamily
             font.pixelSize: 12
 

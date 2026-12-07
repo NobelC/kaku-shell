@@ -75,7 +75,7 @@ Item {
         Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
         BarModuleHalftone {
-            dotColor: root.isActive ? Theme.textOnAccent : root.activeColor
+            dotColor: Theme.barDotOn(root.isActive, root.activeColor)
             dotAlpha: root.isActive ? 0.48 : 0.42
             fadeRatio: 0.85
         }
@@ -90,8 +90,8 @@ Item {
         Text {
             text: !Bluetooth.powered ? "󰂲" : (Bluetooth.connected ? "󰂱" : "")
             color: root.isActive
-                ? Theme.textOnAccent
-                : (!Bluetooth.powered ? Theme.muted : (Bluetooth.connected ? root.activeColor : Theme.accentSoft))
+                ? Theme.contrastOn(root.activeColor)
+                : (!Bluetooth.powered ? Theme.muted : Theme.barGlyphFor(root.activeColor))
             font.family: Theme.fontFamily
             font.pixelSize: 12
 
@@ -102,14 +102,14 @@ Item {
         Rectangle {
             Layout.preferredWidth: 1
             Layout.preferredHeight: 10
-            color: root.isActive ? Theme.textOnAccent : Theme.border
+            color: root.isActive ? Theme.contrastOn(root.activeColor) : Theme.border
             opacity: 0.75
         }
 
         // Battery percentage, connected count, or --- when off/disconnected
         Text {
             text: root.statusText
-            color: root.isActive ? Theme.textOnAccent : Theme.contrastOn(root.isActive ? root.activeColor : Theme.card)
+            color: root.isActive ? Theme.contrastOn(root.activeColor) : Theme.contrastOn(root.isActive ? root.activeColor : Theme.card)
             font.family: Theme.fontFamily
             font.pixelSize: 9
             font.bold: true

@@ -65,7 +65,7 @@ Item {
         Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
         BarModuleHalftone {
-            dotColor: root.isActive ? Theme.contrastOn(root.activeColor) : root.activeColor
+            dotColor: Theme.barDotOn(root.isActive, root.activeColor)
             dotAlpha: root.isActive ? 0.48 : 0.40
             fadeRatio: 0.85
         }

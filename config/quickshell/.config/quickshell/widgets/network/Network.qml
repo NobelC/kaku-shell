@@ -95,7 +95,7 @@ Item {
         Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
         BarModuleHalftone {
-            dotColor: root.isActive ? Theme.textOnAccent : root.trustColor
+            dotColor: Theme.barDotOn(root.isActive, root.trustColor)
             dotAlpha: root.isActive ? 0.48 : 0.42
             fadeRatio: 0.85
         }
@@ -109,7 +109,7 @@ Item {
         // Network status glyph
         Text {
             text: root.networkIcon()
-            color: root.isActive ? Theme.textOnAccent : (root.isConnected ? Theme.accentSoft : Theme.muted)
+            color: root.isActive ? Theme.contrastOn(root.trustColor) : (root.isConnected ? Theme.barGlyphFor(root.trustColor) : Theme.muted)
             font.family: Theme.fontFamily
             font.pixelSize: 12
 
@@ -120,7 +120,7 @@ Item {
         Rectangle {
             Layout.preferredWidth: 1
             Layout.preferredHeight: 10
-            color: root.isActive ? Theme.textOnAccent : Theme.border
+            color: root.isActive ? Theme.contrastOn(root.trustColor) : Theme.border
             opacity: 0.75
         }
 
@@ -132,7 +132,7 @@ Item {
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.trustGlyph
-                color: root.isActive ? Theme.textOnAccent : Theme.contrastOn(root.isActive ? root.trustColor : Theme.card)
+                color: root.isActive ? Theme.contrastOn(root.trustColor) : Theme.contrastOn(root.isActive ? root.trustColor : Theme.card)
                 font.family: Theme.fontFamily
                 font.pixelSize: 10
 
@@ -142,7 +142,7 @@ Item {
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.trustLabel
-                color: root.isActive ? Theme.textOnAccent : Theme.contrastOn(root.isActive ? root.trustColor : Theme.card)
+                color: root.isActive ? Theme.contrastOn(root.trustColor) : Theme.contrastOn(root.isActive ? root.trustColor : Theme.card)
                 font.family: Theme.fontFamily
                 font.pixelSize: 9
                 font.bold: true
@@ -156,7 +156,7 @@ Item {
         Text {
             visible: !root.isConnected
             text: "---"
-            color: root.isActive ? Theme.textOnAccent : Theme.muted
+            color: root.isActive ? Theme.contrastOn(root.trustColor) : Theme.muted
             font.family: Theme.fontFamily
             font.pixelSize: 9
             font.bold: true

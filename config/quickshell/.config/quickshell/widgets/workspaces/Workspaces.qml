@@ -59,7 +59,7 @@ Item {
                     color: "transparent"
                     border.width: 1
                     // Use light accentSoft only on focused workspace; match card tone when occupied
-                    border.color: block.isActive ? Theme.accent : Theme.card
+                    border.color: block.isActive ? Theme.wsActiveFrame : Theme.wsOccupiedFrame
                     opacity: (block.isActive || block.hasWindows) ? 1.0 : (wsHover.containsMouse ? 0.55 : 0.0)
 
                     Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
@@ -73,17 +73,17 @@ Item {
                     radius: Theme.radius
                     // Match light accentSoft fill on focused workspace
                     color: block.isActive
-                        ? Theme.accentSoft
-                        : (block.hasWindows ? Theme.card : (wsHover.containsMouse ? Theme.card : "transparent"))
+                        ? Theme.wsActiveFill
+                        : (block.hasWindows ? Theme.wsOccupiedFill : (wsHover.containsMouse ? Theme.wsOccupiedFill : "transparent"))
                     border.width: (block.isActive || block.hasWindows) ? 0 : Theme.borderWidth
-                    border.color: Theme.border
+                    border.color: Theme.wsEmptyBorder
                     clip: true
 
                     Behavior on color { ColorAnimation { duration: Theme.animMedium } }
 
                     BarModuleHalftone {
                         visible: block.isActive || block.hasWindows
-                        dotColor: block.isActive ? Theme.contrastOn(Theme.accentSoft) : Theme.accent
+                        dotColor: block.isActive ? Theme.contrastOn(Theme.wsActiveFill) : Theme.wsOccupiedDot
                         dotAlpha: block.isActive ? 0.46 : 0.38
                         fadeRatio: 0.85
                     }
