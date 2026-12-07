@@ -3,6 +3,7 @@ appimg-bin
 libtiff5
 localsend-bin
 matugen-bin
+mpv-uosc
 onlyoffice-bin
 paru-bin
 paru-bin-debug
