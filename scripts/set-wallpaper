@@ -69,6 +69,7 @@ fi
 
 # Update active wallpaper symlink immediately
 ln -sfn "$IMG" "$STATE_DIR/current-wallpaper"
+qs ipc call lock refreshWallpaper >/dev/null 2>&1 || true
 
 # Compute fast metadata hash for hex, swatches, fast-webp, and overview caches
 hash="$(stat -c '%s-%Y-%n' "$IMG" | cksum | awk '{print $1}')"

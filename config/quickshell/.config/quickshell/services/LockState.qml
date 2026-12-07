@@ -65,6 +65,13 @@ Singleton {
         if (!wallQueryProc.running) wallQueryProc.running = true;
     }
 
+    // Sync lock wallpaper when theme palette reloads
+    Connections {
+        target: Theme
+        function onBgChanged() { root.refreshWallpaper(); }
+        function onAccentChanged() { root.refreshWallpaper(); }
+    }
+
     Component.onCompleted: refreshWallpaper()
 
     // Unlock transition timer
@@ -149,6 +156,7 @@ Singleton {
     // IPC interface
     IpcHandler {
         target: "lock"
+        function refreshWallpaper(): void { root.refreshWallpaper(); }
         function lock(): void { root.lock(); }
         function isLocked(): bool { return root.locked; }
     }
