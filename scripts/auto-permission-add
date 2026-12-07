@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-SCRIPTS_DIR="$HOME/Projects/neo-brutalism-desktop/scripts"
+SCRIPTS_DIR="$HOME/Projects/kaku-shell/scripts"
 BIN_TARGET="$HOME/.local/bin"
 
 mkdir -p "$BIN_TARGET"

@@ -39,7 +39,7 @@ is_inhibited() {
 
   # Active MPRIS media playback
   if command -v playerctl >/dev/null 2>&1; then
-    if playerctl -a status 2>/dev/null | grep -qx "Playing"; then
+    if grep -qx "Playing" < <(playerctl -a status 2>/dev/null); then
       return 0
     fi
   fi

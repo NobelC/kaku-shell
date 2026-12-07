@@ -22,7 +22,7 @@ install -o root -g root -m 644 "$SCRIPT_DIR/config.ini" /etc/ly/config.ini
 systemctl disable greetd.service sddm.service gdm.service lightdm.service 2>/dev/null || true
 
 # Enable the unit variant provided by Arch's ly package
-if systemctl list-unit-files 'ly@.service' 2>/dev/null | grep -q 'ly@.service'; then
+if grep -q 'ly@.service' < <(systemctl list-unit-files 'ly@.service' 2>/dev/null); then
   systemctl disable getty@tty2.service 2>/dev/null || true
   systemctl enable ly@tty2.service
 else

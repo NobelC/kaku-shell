@@ -99,7 +99,7 @@ FALLBACK_EOF
 fi
 
 # Register UEFI entry if missing and prioritize Limine
-if ! efibootmgr -v 2>/dev/null | grep -qi '\\EFI\\limine\\BOOTX64.EFI'; then
+if ! grep -qi '\\EFI\\limine\\BOOTX64.EFI' < <(efibootmgr -v 2>/dev/null); then
   efibootmgr --create \
     --disk "$ESP_DISK" \
     --part "$ESP_PART" \

@@ -16,9 +16,10 @@ REAL_HOME="$(getent passwd "$REAL_USER" | cut -d: -f6)"
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PACKAGES_DIR="$DOTFILES_DIR/packages"
 SCRIPTS_DIR="$DOTFILES_DIR/scripts"
+WALLPAPERS_REPO="https://github.com/NobelC/neo-brutalism-wallpapers.git"
 
 run_as_user() {
-  sudo -u "$REAL_USER" HOME="$REAL_HOME" "$@"
+  sudo -u "$REAL_USER" HOME="$REAL_HOME" PATH="$REAL_HOME/.local/bin:$PATH" "$@"
 }
 
 read_pkg_list() {
@@ -58,8 +59,126 @@ install_spicetify() {
   fi
 }
 
+install_default_wallpapers() {
+  local wp_dir="$1"
+  local tmp_wp="/tmp/kaku-wallpapers-$REAL_USER"
+
+  echo "-> Fetching default wallpapers from neo-brutalism-wallpapers..."
+  rm -rf "$tmp_wp"
+  if run_as_user git clone --depth 1 "$WALLPAPERS_REPO" "$tmp_wp" >/dev/null 2>&1; then
+    find "$tmp_wp" -maxdepth 1 -type f \
+      \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' -o -iname '*.avif' \) \
+      -exec cp -n {} "$wp_dir/" \;
+    rm -rf "$tmp_wp"
+  else
+    echo "WARN: Could not clone $WALLPAPERS_REPO (offline or unreachable)." >&2
+  fi
+}
+
+setup_user_environment() {
+  echo "-> Initializing user directories, PATH, state files, and default wallpapers..."
+  local state_qs="$REAL_HOME/.local/state/quickshell"
+  local state_matugen="$REAL_HOME/.local/state/matugen"
+  local wp_dir="$REAL_HOME/Pictures/Wallpapers"
+
+  run_as_user mkdir -p \
+    "$REAL_HOME/.local/bin" \
+    "$REAL_HOME/.config/environment.d" \
+    "$REAL_HOME/.config/niri" \
+    "$state_qs" \
+    "$state_matugen" \
+    "$wp_dir"
+
+  # Ensure ~/.local/bin is available to systemd, Niri, Quickshell, and bash
+  # shellcheck disable=SC2016
+  printf 'PATH=%s/.local/bin:$PATH\n' "$REAL_HOME" > "$REAL_HOME/.config/environment.d/10-local-bin.conf"
+  # shellcheck disable=SC2016
+  if [[ -f "$REAL_HOME/.bashrc" ]]; then
+    grep -qxF 'export PATH="$HOME/.local/bin:$PATH"' "$REAL_HOME/.bashrc" || \
+      echo 'export PATH="$HOME/.local/bin:$PATH"' >> "$REAL_HOME/.bashrc"
+  else
+    echo 'export PATH="$HOME/.local/bin:$PATH"' > "$REAL_HOME/.bashrc"
+  fi
+
+  # Initialize Quickshell state files if missing
+  for f in packages.json capture.json wallpaper-presets.json launcher-usage.json launcher-meta.json; do
+    [[ -s "$state_qs/$f" ]] || printf '{}\n' > "$state_qs/$f"
+  done
+  [[ -s "$state_qs/wallpaper-favorites.json" ]] || printf '[]\n' > "$state_qs/wallpaper-favorites.json"
+  [[ -s "$state_qs/night-light" ]] || printf 'off:4000\n' > "$state_qs/night-light"
+  [[ -s "$state_qs/privacy-mode" ]] || printf '0\n' > "$state_qs/privacy-mode"
+
+  # Ensure Niri colors.kdl points to current user matugen state
+  touch "$state_matugen/colors.kdl"
+  ln -sf "$state_matugen/colors.kdl" "$REAL_HOME/.config/niri/colors.kdl"
+
+  # Download default wallpapers from repository
+  install_default_wallpapers "$wp_dir"
+
+  # Fix ownership before running matugen as regular user
+  chown -R "$REAL_USER:$REAL_USER" \
+    "$REAL_HOME/.local/state" \
+    "$REAL_HOME/.local/bin" \
+    "$REAL_HOME/.config" \
+    "$wp_dir" \
+    "$REAL_HOME/.bashrc"
+
+  # Select first available wallpaper if current-wallpaper is unset or broken
+  local default_wp
+  default_wp="$(find "$wp_dir" -maxdepth 1 -type f \
+    \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' -o -iname '*.avif' \) \
+    | sort | head -n 1 || true)"
+
+  if [[ -n "$default_wp" && ! -f "$state_qs/current-wallpaper" ]]; then
+    run_as_user ln -sf "$default_wp" "$state_qs/current-wallpaper"
+  fi
+
+  # Generate initial Matugen palette
+  if command -v matugen >/dev/null 2>&1; then
+    if [[ -n "$default_wp" ]]; then
+      run_as_user matugen image "$default_wp" -t scheme-vibrant --source-color-index 0 >/dev/null 2>&1 || \
+        run_as_user matugen color hex "#e93816" -t scheme-vibrant >/dev/null 2>&1 || true
+    else
+      run_as_user matugen color hex "#e93816" -t scheme-vibrant >/dev/null 2>&1 || true
+    fi
+  fi
+
+  # Switch default login shell to zsh using a valid path from /etc/shells
+  local zsh_bin
+  zsh_bin="$(grep -E '/bin/zsh$' /etc/shells | head -n 1 || true)"
+  if [[ -n "$zsh_bin" ]]; then
+    chsh -s "$zsh_bin" "$REAL_USER" >/dev/null 2>&1 || true
+  fi
+}
+
+prompt_optional_components() {
+  # Skip prompts if running non-interactively
+  [[ -t 0 ]] || return 0
+
+  echo ""
+  echo "============================================================"
+  echo "  Optional System Components"
+  echo "============================================================"
+
+  if [[ -f "$DOTFILES_DIR/system/ly/install.sh" ]]; then
+    local ans_ly=""
+    read -r -p "Install and configure Ly display manager? [y/N]: " ans_ly || true
+    if [[ "${ans_ly,,}" == "y" || "${ans_ly,,}" == "yes" ]]; then
+      bash "$DOTFILES_DIR/system/ly/install.sh"
+    fi
+  fi
+
+  if [[ -f "$DOTFILES_DIR/system/limine/install.sh" ]]; then
+    local ans_limine=""
+    read -r -p "Install and configure Limine bootloader? [y/N]: " ans_limine || true
+    if [[ "${ans_limine,,}" == "y" || "${ans_limine,,}" == "yes" ]]; then
+      bash "$DOTFILES_DIR/system/limine/install.sh"
+    fi
+  fi
+}
+
 echo "============================================================"
-echo "  neo-brutalism-desktop // dotfiles setup ($REAL_USER)"
+echo "  kaku-shell // dotfiles setup ($REAL_USER)"
 echo "============================================================"
 
 # Install official packages
@@ -80,22 +199,25 @@ if ! command -v paru &>/dev/null; then
   rm -rf "$TMP_PARU"
 fi
 
-# Install AUR packages
-mapfile -t PARU_PKGS < <(read_pkg_list "$PACKAGES_DIR/paru.txt")
+# Install AUR packages (skip -debug and paru-bin conflicts)
+mapfile -t PARU_PKGS < <(read_pkg_list "$PACKAGES_DIR/paru.txt" | grep -vE '(-debug$|^paru-bin$)' || true)
 if [[ ${#PARU_PKGS[@]} -gt 0 ]]; then
   echo "-> [3/4] Installing AUR packages (${#PARU_PKGS[@]})..."
   run_as_user paru -S --needed --noconfirm "${PARU_PKGS[@]}"
 fi
 
-# Link dotfiles and scripts
+# Link dotfiles and scripts (with automatic .bak backup)
 echo "-> [4/4] Linking dotfiles and scripts..."
 run_as_user bash "$SCRIPTS_DIR/auto-stow"
 
+setup_user_environment
 install_pacman_hook
 run_as_user bash "$SCRIPTS_DIR/sync-packages"
 install_system_modules
 install_spicetify
 
 systemctl enable --now NetworkManager bluetooth power-profiles-daemon 2>/dev/null || true
+
+prompt_optional_components
 
 echo "✓ Dotfiles setup completed."

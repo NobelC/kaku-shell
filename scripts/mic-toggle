@@ -8,7 +8,7 @@ if [[ "$MODE" != "--sync" ]]; then
 fi
 
 # Read actual mute state from the default audio source
-if wpctl get-volume @DEFAULT_AUDIO_SOURCE@ 2>/dev/null | grep -q '\[MUTED\]'; then
+if grep -q '\[MUTED\]' < <(wpctl get-volume @DEFAULT_AUDIO_SOURCE@ 2>/dev/null); then
   MUTED=1
 else
   MUTED=0

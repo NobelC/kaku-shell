@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-DEFAULT_REPO="$HOME/Projects/neo-brutalism-desktop"
+DEFAULT_REPO="$HOME/Projects/kaku-shell"
 
 # Resolve active git repo or fallback to project root
 if git rev-parse --show-toplevel >/dev/null 2>&1; then

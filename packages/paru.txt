@@ -5,8 +5,8 @@ localsend-bin
 matugen-bin
 mpv-uosc
 onlyoffice-bin
-paru-bin
-paru-bin-debug
+paru
+paru-debug
 phinger-cursors
 spicetify-cli
 spicetify-marketplace-bin

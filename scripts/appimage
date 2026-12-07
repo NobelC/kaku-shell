@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-DOTFILES_DIR="$HOME/Projects/neo-brutalism-desktop"
+DOTFILES_DIR="$HOME/Projects/kaku-shell"
 APPS_DIR="$HOME/Applications"
 DESKTOP_DIR="$HOME/.local/share/applications"
 ICONS_DIR="$HOME/.local/share/icons/hicolor/256x256/apps"

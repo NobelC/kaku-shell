@@ -57,7 +57,7 @@ cmd_init() {
   local manifest="$pdir/override.conf"
 
   {
-    echo "# Declare modified relative paths from neo-brutalism-desktop"
+    echo "# Declare modified relative paths from kaku-shell"
     echo "FILES=("
     for rel in "$@"; do
       rel="${rel#./}"

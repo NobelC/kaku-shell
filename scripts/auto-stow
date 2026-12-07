@@ -1,29 +1,56 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-DOTFILES_DIR="$HOME/Projects/neo-brutalism-desktop"
-CONFIG_DIR="$DOTFILES_DIR/config"
-SCRIPTS_DIR="$DOTFILES_DIR/scripts"
+# Resolve repository root dynamically from this script location
+SCRIPT_PATH="$(readlink -f "${BASH_SOURCE[0]}")"
+REPO_DIR="$(cd "$(dirname "$SCRIPT_PATH")/.." && pwd)"
+CONFIG_DIR="$REPO_DIR/config"
+SCRIPTS_DIR="$REPO_DIR/scripts"
 
-# Remove broken symlinks pointing to this repository
-find "$HOME" -maxdepth 3 -xtype l -lname "*Projects/neo-brutalism-desktop*" -delete 2>/dev/null || true
+backup_conflicts() {
+  local pkg_dir="$1"
+  local rel target bak resolved parent_resolved
 
-# Stow requested packages or all packages under config/
+  while IFS= read -r -d '' src; do
+    rel="${src#"$pkg_dir"/}"
+    target="$HOME/$rel"
+
+    # Skip if target does not exist
+    [[ -e "$target" || -L "$target" ]] || continue
+
+    # Skip if target or its parent directory already resolves inside this repo
+    resolved="$(readlink -f "$target" 2>/dev/null || true)"
+    parent_resolved="$(readlink -f "$(dirname "$target")" 2>/dev/null || true)"
+    if [[ "$resolved" == "$REPO_DIR"* || "$parent_resolved" == "$REPO_DIR"* ]]; then
+      continue
+    fi
+
+    # Do not backup parent directories that merely contain other files
+    if [[ -d "$target" && ! -L "$target" && -d "$src" ]]; then
+      continue
+    fi
+
+    bak="${target}.bak"
+    [[ -e "$bak" || -L "$bak" ]] && bak="${target}.bak.$(date +%Y%m%d%H%M%S)"
+    mv "$target" "$bak"
+    echo "BACKUP: $target -> $bak"
+  done < <(find "$pkg_dir" -mindepth 1 \( -type f -o -type l \) -print0)
+}
+
 if [[ $# -gt 0 ]]; then
   PACKAGES=("$@")
 else
-  mapfile -t PACKAGES < <(find "$CONFIG_DIR" -mindepth 1 -maxdepth 1 -type d -printf "%f\n" | sort)
+  mapfile -t PACKAGES < <(find "$CONFIG_DIR" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort)
 fi
 
-# Ensure dynamic Niri include files exist
-mkdir -p "$CONFIG_DIR/niri/.config/niri"
-[[ -f "$CONFIG_DIR/niri/.config/niri/privacy-rules.kdl" ]] || echo "// Dynamic privacy mode rules (inactive)" > "$CONFIG_DIR/niri/.config/niri/privacy-rules.kdl"
-
 echo "-> Stowing packages from config/: ${PACKAGES[*]}"
-stow -R -v -d "$CONFIG_DIR" -t "$HOME" "${PACKAGES[@]}"
+for pkg in "${PACKAGES[@]}"; do
+  [[ -d "$CONFIG_DIR/$pkg" ]] || { echo "Skipping unknown package: $pkg" >&2; continue; }
+  backup_conflicts "$CONFIG_DIR/$pkg"
+done
 
-# Validate syntax, set +x, and link scripts into ~/.local/bin
+stow -v -R -d "$CONFIG_DIR" -t "$HOME" "${PACKAGES[@]}"
+
 echo "-> Validating and linking scripts..."
 bash "$SCRIPTS_DIR/auto-permission-add"
-
 echo "✓ Dotfiles and scripts updated."

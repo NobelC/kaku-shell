@@ -53,7 +53,7 @@ align_even_geom() {
 # Build high-quality wf-recorder arguments using Intel VA-API when available
 wf_recorder_args() {
   local fps="${1:-60}" qp="${2:-14}"
-  if [[ -c "$VAAPI_DEV" ]] && vainfo --display drm --device "$VAAPI_DEV" 2>/dev/null | grep -q "VAProfileH264High.*VAEntrypointEncSlice"; then
+  if [[ -c "$VAAPI_DEV" ]] && grep -q "VAProfileH264High.*VAEntrypointEncSlice" < <(vainfo --display drm --device "$VAAPI_DEV" 2>/dev/null); then
     printf '%s\n' -c h264_vaapi -d "$VAAPI_DEV" -r "$fps"       -p "rc_mode=CQP" -p "qp=${qp}" -p "quality=1" -p "g=${fps}"       -p "color_primaries=bt709" -p "color_trc=bt709" -p "colorspace=bt709"
   else
     printf '%s\n' -c libx264 -r "$fps" -x yuv420p -p "crf=${qp}" -p "preset=veryfast" -p "g=${fps}"
@@ -144,7 +144,7 @@ cmd_window() {
   # Niri copies the focused window to clipboard; save it to disk as well
   niri msg action screenshot-window
   for _ in {1..20}; do
-    if wl-paste --list-types 2>/dev/null | grep -q "image/png"; then
+    if grep -q "image/png" < <(wl-paste --list-types 2>/dev/null); then
       wl-paste --type image/png > "$file" 2>/dev/null && break
     fi
     sleep 0.05

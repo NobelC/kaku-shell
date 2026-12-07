@@ -12,7 +12,7 @@ else
 fi
 
 REAL_HOME="$(getent passwd "$REAL_USER" | cut -d: -f6)"
-DOTFILES_DIR="$REAL_HOME/Projects/neo-brutalism-desktop"
+DOTFILES_DIR="$REAL_HOME/Projects/kaku-shell"
 PACKAGES_DIR="$DOTFILES_DIR/packages"
 
 [[ -d "$DOTFILES_DIR" ]] || exit 0
