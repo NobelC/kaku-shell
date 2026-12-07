@@ -33,7 +33,6 @@ gopls
 gparted
 grim
 gvfs-mtp
-hugo
 hunspell-en_us
 hunspell-es_any
 imagemagick
@@ -62,8 +61,6 @@ noise-suppression-for-voice
 noto-fonts-cjk
 npm
 ntfs-3g
-obsidian
-ollama
 opensnitch
 openssh
 pacman-contrib
