@@ -8,6 +8,7 @@ confirm-close-surface = false
 # TYPOGRAPHY & THEME
 font-family = "JetBrainsMono Nerd Font"
 config-file = ?~/.local/state/matugen/ghostty-theme
+minimum-contrast = 3
 
 # CURSOR & INPUT
 cursor-style = block
