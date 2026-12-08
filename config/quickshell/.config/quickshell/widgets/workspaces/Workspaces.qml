@@ -96,6 +96,14 @@ Item {
                     anchors.bottomMargin: -3
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
+                    // Switch workspaces with mouse wheel over the bar indicator
+                    onWheel: wheel => {
+                        if (wheel.angleDelta.y > 0) {
+                            Quickshell.execDetached(["niri", "msg", "action", "focus-workspace-up"]);
+                        } else if (wheel.angleDelta.y < 0) {
+                            Quickshell.execDetached(["niri", "msg", "action", "focus-workspace-down"]);
+                        }
+                    }
                     onClicked: {
                         if (root.screenName !== "") {
                             Quickshell.execDetached([
