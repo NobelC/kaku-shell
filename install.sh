@@ -89,6 +89,14 @@ setup_user_environment() {
     "$state_matugen" \
     "$wp_dir"
 
+  # Ensure privacy-rules.kdl and colors.kdl exist to prevent niri validation errors
+  run_as_user touch "$REAL_HOME/.config/niri/privacy-rules.kdl"
+  run_as_user touch "$state_matugen/colors.kdl"
+
+  # Ensure privacy-rules.kdl and colors.kdl exist to prevent niri validation errors
+  run_as_user touch "$REAL_HOME/.config/niri/privacy-rules.kdl"
+  run_as_user touch "$state_matugen/colors.kdl"
+
   # Ensure ~/.local/bin is available to systemd, Niri, Quickshell, and bash
   # shellcheck disable=SC2016
   printf 'PATH=%s/.local/bin:$PATH\n' "$REAL_HOME" > "$REAL_HOME/.config/environment.d/10-local-bin.conf"
@@ -219,5 +227,8 @@ install_spicetify
 systemctl enable --now NetworkManager bluetooth power-profiles-daemon 2>/dev/null || true
 
 prompt_optional_components
+
+echo "-> Updating font cache..."
+  run_as_user fc-cache -f "$REAL_HOME/.local/share/fonts" 2>/dev/null || true
 
 echo "✓ Dotfiles setup completed."

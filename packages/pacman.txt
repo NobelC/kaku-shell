@@ -63,6 +63,7 @@ neovim
 networkmanager
 niri
 noise-suppression-for-voice
+noto-fonts
 noto-fonts-cjk
 npm
 ntfs-3g

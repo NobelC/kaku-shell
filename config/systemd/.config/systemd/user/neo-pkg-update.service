@@ -1,0 +1,7 @@
+[Unit]
+Description=Neo-Brutalism scheduled package update check/runner
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/home/nobelc/.local/bin/pkg-manager scheduled-run
