@@ -1,4 +1,4 @@
-# neo-brutalism-desktop
+# kaku-shell
 
 > A modular desktop built on **Arch Linux**, the *scrollable-tiling* compositor **Niri**, and **QML** widgets in **Quickshell**, unified under a Japanese industrial neo-brutalist visual language and a dynamic palette generated from every wallpaper with **Matugen**.
 
