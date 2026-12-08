@@ -19,7 +19,7 @@ spicetify config prefs_path "${XDG_CONFIG_HOME:-$HOME/.config}/spotify/prefs" >/
 if [[ ! -f "$MARKETPLACE_DIR/manifest.json" ]]; then
   if [[ -d /usr/share/spicetify-marketplace ]]; then
     mkdir -p "$SPICE_DIR/CustomApps"
-    cp -r /usr/share/spicetify-marketplace "$MARKETPLACE_DIR"
+    cp -R /usr/share/spicetify-marketplace "$MARKETPLACE_DIR"
   else
     curl -fsSL https://raw.githubusercontent.com/spicetify/marketplace/main/resources/install.sh | sh >/dev/null 2>&1 || true
   fi
