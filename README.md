@@ -64,17 +64,17 @@ All official and AUR dependencies are listed explicitly in [`packages/pacman.txt
 
 > ⚠️ This repository assumes Arch Linux (or a `pacman`-compatible derivative) with a working Wayland environment. Review the scripts before running them if you're coming from a different distribution or setup.
 
-1. Clone the repository into the standard path expected by the scripts (`~/Projects/neo-brutalism-desktop`):
+1. Clone the repository into the standard path expected by the scripts (`~/Projects/kaku-shell`):
 
    ```bash
-   git clone https://github.com/<your-username>/neo-brutalism-desktop.git ~/Projects/neo-brutalism-desktop
-   cd ~/Projects/neo-brutalism-desktop
+   git clone https://github.com/NobelC/kaku-shell.git ~/Projects/kaku-shell
+   cd ~/Projects/kaku-shell
    ```
 
 2. Run the system installer (requires `sudo`): it installs the packages from `pacman.txt`/`paru.txt`,  the system modules, the pacman hooks, and enables the base services.
 
    ```bash
-   sudo bash ~/Projects/neo-brutalism-desktop/install.sh
+   sudo bash ~/Projects/kaku-shell/install.sh
    ```
 
 3. Link your user configuration with GNU Stow and register the scripts in your `PATH`:
