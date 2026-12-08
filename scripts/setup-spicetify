@@ -1,32 +1,38 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Abort cleanly if spicetify or Spotify is not installed
 command -v spicetify >/dev/null 2>&1 || exit 0
 [[ -d /opt/spotify ]] || exit 0
 
-PREFS_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/spotify/prefs"
-THEME_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/spicetify/Themes/matugen"
-mkdir -p "$(dirname "$PREFS_FILE")" "$THEME_DIR"
-[[ -f "$PREFS_FILE" ]] || touch "$PREFS_FILE"
+SPICE_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/spicetify"
+MARKETPLACE_DIR="$SPICE_DIR/CustomApps/marketplace"
 
-if [[ ! -w /opt/spotify || ! -w /opt/spotify/Apps ]]; then
-  echo "✗ Error: /opt/spotify is not writable. Run:" >&2
-  echo "  sudo chmod a+wr /opt/spotify && sudo chmod a+wr /opt/spotify/Apps -R" >&2
-  exit 1
+# Initialize base config-xpui.ini if missing
+[[ -f "$SPICE_DIR/config-xpui.ini" ]] || spicetify >/dev/null 2>&1 || true
+
+# Point Spicetify to Arch Spotify paths
+spicetify config spotify_path /opt/spotify >/dev/null
+spicetify config prefs_path "${XDG_CONFIG_HOME:-$HOME/.config}/spotify/prefs" >/dev/null
+
+# Install Spicetify Marketplace automatically if missing
+if [[ ! -f "$MARKETPLACE_DIR/manifest.json" ]]; then
+  if [[ -d /usr/share/spicetify-marketplace ]]; then
+    mkdir -p "$SPICE_DIR/CustomApps"
+    cp -r /usr/share/spicetify-marketplace "$MARKETPLACE_DIR"
+  else
+    curl -fsSL https://raw.githubusercontent.com/spicetify/marketplace/main/resources/install.sh | sh >/dev/null 2>&1 || true
+  fi
 fi
 
-spicetify config spotify_path /opt/spotify >/dev/null
-spicetify config prefs_path "$PREFS_FILE" >/dev/null
+# Enforce matugen neo-brutalist theme alongside Marketplace
+spicetify config current_theme matugen >/dev/null
+spicetify config color_scheme base >/dev/null
+spicetify config custom_apps marketplace >/dev/null
 spicetify config inject_css 1 replace_colors 1 overwrite_assets 1 >/dev/null
 
-# Enable Marketplace if installed via spicetify-marketplace-bin
-if [[ -d /usr/share/spicetify-cli/CustomApps/marketplace || -d "${XDG_CONFIG_HOME:-$HOME/.config}/spicetify/CustomApps/marketplace" ]]; then
-  spicetify config custom_apps marketplace >/dev/null
-fi
-
-# Enable Matugen dynamic theme if color.ini has been generated
-if [[ -s "$THEME_DIR/color.ini" ]]; then
-  spicetify config current_theme matugen color_scheme base >/dev/null
-fi
-
-spicetify apply || spicetify backup apply
+# Apply patch using existing backup, falling back to restore+backup or fresh backup
+spicetify apply -n >/dev/null 2>&1 \
+  || spicetify restore backup apply -n >/dev/null 2>&1 \
+  || spicetify backup apply -n >/dev/null 2>&1 \
+  || true
