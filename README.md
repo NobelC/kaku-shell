@@ -80,7 +80,7 @@ All official and AUR dependencies are listed explicitly in [`packages/pacman.txt
 3. Link your user configuration with GNU Stow and register the scripts in your `PATH`:
 
    ```bash
-   bash ~/Projects/neo-brutalism-desktop/scripts/auto-stow
+   bash ~/Projects/kaku-shell/scripts/auto-stow
    ```
 
 
