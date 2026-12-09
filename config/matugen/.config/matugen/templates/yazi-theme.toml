@@ -112,31 +112,23 @@ rules = [
 ]
 
 [icon]
-globs = []
-dirs  = [
-  { name = "*", text = "", fg = "{{colors.source_color.default.hex}}" },
-]
-files = [
-  { name = "*", text = "", fg = "#ffffff" },
-]
-exts  = [
-  { name = "zip", text = "", fg = "{{colors.error.default.hex}}" },
-  { name = "tar", text = "", fg = "{{colors.error.default.hex}}" },
-  { name = "gz",  text = "", fg = "{{colors.error.default.hex}}" },
-  { name = "xz",  text = "", fg = "{{colors.error.default.hex}}" },
-  { name = "7z",  text = "", fg = "{{colors.error.default.hex}}" },
-  { name = "png", text = "", fg = "{{colors.primary.default.hex}}" },
-  { name = "jpg", text = "", fg = "{{colors.primary.default.hex}}" },
-  { name = "jpeg", text = "", fg = "{{colors.primary.default.hex}}" },
-  { name = "webp", text = "", fg = "{{colors.primary.default.hex}}" },
-  { name = "mp4", text = "", fg = "{{colors.primary.default.hex}}" },
-  { name = "mkv", text = "", fg = "{{colors.primary.default.hex}}" },
-  { name = "pdf", text = "", fg = "{{colors.primary.default.hex}}" },
-]
-conds = [
+prepend_conds = [
   { if = "orphan", text = "", fg = "{{colors.error.default.hex}}" },
   { if = "link",   text = "", fg = "{{colors.primary.default.hex}}" },
   { if = "dir",    text = "", fg = "{{colors.source_color.default.hex}}" },
   { if = "exec",   text = "", fg = "{{colors.primary.default.hex}}" },
-  { if = "!dir",   text = "", fg = "#ffffff" },
+]
+prepend_exts = [
+  { name = "zip",  text = "", fg = "{{colors.error.default.hex}}" },
+  { name = "tar",  text = "", fg = "{{colors.error.default.hex}}" },
+  { name = "gz",   text = "", fg = "{{colors.error.default.hex}}" },
+  { name = "xz",   text = "", fg = "{{colors.error.default.hex}}" },
+  { name = "7z",   text = "", fg = "{{colors.error.default.hex}}" },
+  { name = "png",  text = "", fg = "{{colors.primary.default.hex}}" },
+  { name = "jpg",  text = "", fg = "{{colors.primary.default.hex}}" },
+  { name = "jpeg", text = "", fg = "{{colors.primary.default.hex}}" },
+  { name = "webp", text = "", fg = "{{colors.primary.default.hex}}" },
+  { name = "mp4",  text = "", fg = "{{colors.primary.default.hex}}" },
+  { name = "mkv",  text = "", fg = "{{colors.primary.default.hex}}" },
+  { name = "pdf",  text = "", fg = "{{colors.primary.default.hex}}" },
 ]
