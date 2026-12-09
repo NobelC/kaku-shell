@@ -29,6 +29,11 @@ has_external_output() {
     | jq -e --arg int "$INTERNAL" 'to_entries | any(.key != $int)' >/dev/null 2>&1
 }
 
+# Added lid state check for closed-lid boot and hotplug reconciliation
+is_lid_closed() {
+  grep -qi "closed" /proc/acpi/button/lid/*/state 2>/dev/null
+}
+
 get_primary() {
   local raw prim
   raw="$(get_outputs_json)"
@@ -316,7 +321,17 @@ cmd_lid_open() {
 
 cmd_hotplug() {
   if has_external_output; then
-    cmd_restore
+    if is_lid_closed; then
+      # Added closed-lid external display handling on boot and hotplug
+      save_window_snapshot
+      touch "$CLAMSHELL_FLAG"
+      pkill -x wl-mirror 2>/dev/null || true
+      cmd_restore
+      niri msg output "$INTERNAL" off >/dev/null 2>&1 || true
+    else
+      rm -f "$CLAMSHELL_FLAG"
+      cmd_restore
+    fi
     sync_audio auto
   else
     pkill -x wl-mirror 2>/dev/null || true
@@ -326,6 +341,28 @@ cmd_hotplug() {
     sync_audio off
   fi
   refresh_quickshell
+}
+
+# Added live Niri output watcher to apply saved display profiles automatically
+cmd_watch() {
+  local tries=0
+  while (( tries < 25 )); do
+    if niri msg -j outputs >/dev/null 2>&1; then
+      break
+    fi
+    sleep 0.2
+    tries=$((tries + 1))
+  done
+
+  cmd_hotplug
+
+  local line
+  while IFS= read -r line; do
+    if [[ "$line" == *'"OutputsChanged"'* ]]; then
+      sleep 0.25
+      cmd_hotplug
+    fi
+  done < <(niri msg --json event-stream 2>/dev/null)
 }
 
 case "${1:-list}" in
@@ -340,9 +377,10 @@ case "${1:-list}" in
   lid-close) cmd_lid_close ;;
   lid-open)  cmd_lid_open ;;
   hotplug)   cmd_hotplug ;;
+  watch)     cmd_watch ;;
   audio)     sync_audio "${2:-auto}" ;;
   *)
-    echo "Usage: display-manager [list|apply|primary|restore|lid-close|lid-open|hotplug|audio]" >&2
+    echo "Usage: display-manager [list|apply|primary|restore|lid-close|lid-open|hotplug|watch|audio]" >&2
     exit 1
     ;;
 esac
