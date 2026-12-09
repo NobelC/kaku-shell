@@ -512,32 +512,46 @@ Item {
                         Layout.fillHeight: true
                         spacing: 12
 
-                        Rectangle {
-                            id: surfBg_1
+                        // Added hard offset shadow to weather temperature accent card
+                        Item {
                             Layout.preferredWidth: 74
                             Layout.fillHeight: true
-                            radius: Theme.radius
-                            color: Theme.accent
 
-                            Column {
-                                anchors.centerIn: parent
-                                spacing: 2
+                            Rectangle {
+                                x: 3
+                                y: 3
+                                width: parent.width
+                                height: parent.height
+                                radius: Theme.radius
+                                color: Theme.shadowColor
+                            }
 
-                                Text {
-                                    anchors.horizontalCenter: parent.horizontalCenter
-                                    text: Weather.glyph || "󰖐"
-                                    color: Theme.contrastOn(surfBg_1.color)
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: 26
-                                }
+                            Rectangle {
+                                id: surfBg_1
+                                anchors.fill: parent
+                                radius: Theme.radius
+                                color: Theme.accent
 
-                                Text {
-                                    anchors.horizontalCenter: parent.horizontalCenter
-                                    text: Weather.loaded ? (Math.round(Weather.temp) + "°C") : "--°"
-                                    color: Theme.contrastOn(surfBg_1.color)
-                                    font.family: Theme.industrialFont || Theme.fontFamily
-                                    font.weight: Font.Black
-                                    font.pixelSize: 18
+                                Column {
+                                    anchors.centerIn: parent
+                                    spacing: 2
+
+                                    Text {
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        text: Weather.glyph || "󰖐"
+                                        color: Theme.contrastOn(surfBg_1.color)
+                                        font.family: Theme.fontFamily
+                                        font.pixelSize: 26
+                                    }
+
+                                    Text {
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        text: Weather.loaded ? (Math.round(Weather.temp) + "°C") : "--°"
+                                        color: Theme.contrastOn(surfBg_1.color)
+                                        font.family: Theme.industrialFont || Theme.fontFamily
+                                        font.weight: Font.Black
+                                        font.pixelSize: 18
+                                    }
                                 }
                             }
                         }
