@@ -14,7 +14,9 @@ bluez-utils
 brightnessctl
 btop
 btrfs-progs
+clang
 cliphist
+cmake
 ddcutil
 dockerfile-language-server
 dosfstools
@@ -61,6 +63,7 @@ mtools
 nano
 neovim
 networkmanager
+ninja
 niri
 noise-suppression-for-voice
 noto-fonts
