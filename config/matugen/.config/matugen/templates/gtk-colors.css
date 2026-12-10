@@ -30,3 +30,33 @@
 @define-color theme_selected_bg_color {{colors.source_color.default.hex}};
 @define-color theme_selected_fg_color #ffffff;
 @define-color borders {{colors.primary.default.hex}};
+
+:root {
+  --accent-color: {{colors.source_color.default.hex}};
+  --accent-bg-color: {{colors.source_color.default.hex}};
+  --accent-fg-color: #ffffff;
+
+  --window-bg-color: {{colors.surface.default.hex}};
+  --window-fg-color: #ffffff;
+
+  --view-bg-color: {{colors.surface_container_low.default.hex}};
+  --view-fg-color: #ffffff;
+
+  --headerbar-bg-color: {{colors.surface_container.default.hex}};
+  --headerbar-fg-color: #ffffff;
+  --headerbar-border-color: {{colors.primary.default.hex}};
+
+  --sidebar-bg-color: {{colors.surface_container_low.default.hex}};
+  --sidebar-fg-color: #ffffff;
+  --sidebar-backdrop-color: {{colors.surface_container_lowest.default.hex}};
+  --sidebar-border-color: {{colors.primary.default.hex}};
+
+  --card-bg-color: {{colors.surface_container.default.hex}};
+  --card-fg-color: #ffffff;
+
+  --dialog-bg-color: {{colors.surface_container_high.default.hex}};
+  --dialog-fg-color: #ffffff;
+
+  --popover-bg-color: {{colors.surface_container_high.default.hex}};
+  --popover-fg-color: #ffffff;
+}

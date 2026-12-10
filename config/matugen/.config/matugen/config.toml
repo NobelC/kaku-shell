@@ -41,7 +41,7 @@ output_path = '~/.local/state/matugen/mpv-colors.conf'
 [templates.gtk]
 input_path = '~/.config/matugen/templates/gtk-colors.css'
 output_path = '~/.local/state/matugen/gtk-colors.css'
-post_hook = 'mkdir -p "$HOME/.config/gtk-3.0" "$HOME/.config/gtk-4.0" && ln -sf "$HOME/.local/state/matugen/gtk-colors.css" "$HOME/.config/gtk-3.0/colors.css" && ln -sf "$HOME/.local/state/matugen/gtk-colors.css" "$HOME/.config/gtk-4.0/colors.css" && (command -v gsettings >/dev/null 2>&1 && gsettings set org.gnome.desktop.interface color-scheme "prefer-dark" || true)'
+post_hook = 'mkdir -p "$HOME/.config/gtk-3.0" "$HOME/.config/gtk-4.0" && ln -sf "$HOME/.local/state/matugen/gtk-colors.css" "$HOME/.config/gtk-3.0/colors.css" && ln -sf "$HOME/.local/state/matugen/gtk-colors.css" "$HOME/.config/gtk-4.0/colors.css" && (command -v gsettings >/dev/null 2>&1 && gsettings set org.gnome.desktop.interface color-scheme "prefer-dark" || true) && (pgrep -x nautilus >/dev/null && nautilus -q || true)'
 
 [templates.opensnitch]
 input_path = '~/.config/matugen/templates/opensnitch.qss'
