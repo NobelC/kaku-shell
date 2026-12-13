@@ -22,9 +22,9 @@ run  = '''shell -- ya emit cd "/run/media/$USER"'''
 desc = "Go to mounted external drives"
 
 [[mgr.prepend_keymap]]
-on   = [ "M" ]
-run  = '''shell --block -- bash -c 'udiskie-mount -a; sleep 0.5' '''
-desc = "Mount all connected drives"
+on   = "M"
+run  = "plugin mount"
+desc = "Gestionar y montar discos/USB"
 
 [[mgr.prepend_keymap]]
 on   = [ "U" ]
