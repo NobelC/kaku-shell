@@ -62,27 +62,37 @@ All official and AUR dependencies are listed explicitly in [`packages/pacman.txt
 
 ## Installation
 
-> ⚠️ This repository assumes Arch Linux (or a `pacman`-compatible derivative) with a working Wayland environment. Review the scripts before running them if you're coming from a different distribution or setup.
+> ⚠️ This repository assumes Arch Linux (or a `pacman`-compatible derivative) with a working Wayland environment. Review the scripts or run `--dry-run` before installing.
 
-1. Clone the repository into the standard path expected by the scripts (`~/Projects/kaku-shell`):
-
-   ```bash
-   git clone https://github.com/NobelC/kaku-shell.git ~/Projects/kaku-shell
-   cd ~/Projects/kaku-shell
-   ```
-
-2. Run the system installer (requires `sudo`): it installs the packages from `pacman.txt`/`paru.txt`,  the system modules, the pacman hooks, and enables the base services.
+1. Clone the repository into any directory of your choice:
 
    ```bash
-   sudo bash ~/Projects/kaku-shell/install.sh
+   git clone https://github.com/NobelC/kaku-shell.git
+   cd kaku-shell
    ```
 
-3. Link your user configuration with GNU Stow and register the scripts in your `PATH`:
+2. *(Optional)* Preview all actions without modifying your system (no `sudo` required):
 
    ```bash
-   bash ~/Projects/kaku-shell/scripts/auto-stow
+   bash install.sh --dry-run --minimal
    ```
 
+3. Run the installer (requires `sudo`): it installs packages from `pacman.txt`/`paru.txt`, links dotfiles via `auto-stow` (creating `.bak` backups of existing files), initializes the user environment, and optionally sets up system modules.
+
+   ```bash
+   # Full installation (interactive prompts for sync hook, Ly, and Limine)
+   sudo bash install.sh
+
+   # Minimal installation (Niri + Quickshell dotfiles & packages only; skips system modules, Spicetify, Ly, and Limine)
+   sudo bash install.sh --minimal
+   ```
+
+| Flag | Description |
+|---|---|
+| `--dry-run` | Prints every action without modifying the system (can run without `sudo`). |
+| `--minimal` | Installs only Niri/Quickshell dotfiles and packages; skips system modules (`net-trust`, `mic-led`), Spicetify, Ly, and Limine. |
+| `--with-sync` | Enables the `pacman` hook that auto-updates `packages/pacman.txt` and `paru.txt`. |
+| `--no-sync` | Skips the `pacman` auto-sync hook without prompting. |
 
 ---
 
@@ -90,7 +100,7 @@ All official and AUR dependencies are listed explicitly in [`packages/pacman.txt
 
 | Command | Description |
 |---|---|
-| `auto-stow` | Links every package under `config/` with GNU Stow, removes broken symlinks from the repository, and re-validates the scripts' permissions/links. |
+| `auto-stow` | Links every package under `config/` with GNU Stow (backing up conflicts as `.bak`) and re-validates script permissions/links. |
 | `auto-stow <package>` | Re-links a single specific package only (e.g. `auto-stow zsh`). |
 | `auto-permission-add [script]` | Validates the syntax and links only the given script into `~/.local/bin/`; with no arguments, it checks every script in the repository. |
 
@@ -98,7 +108,7 @@ All official and AUR dependencies are listed explicitly in [`packages/pacman.txt
 
 | Command | Description |
 |---|---|
-| `sync-packages` | Exports the lists of explicitly installed packages (excluding dependencies) to `pacman.txt`/`paru.txt`. It also runs automatically after every `pacman`/`paru` operation via a hook. |
+| `sync-packages` | Exports the lists of explicitly installed packages (excluding dependencies) to `pacman.txt`/`paru.txt`. Auto-sync on every `pacman`/`paru` transaction is optional and can be enabled during install via `--with-sync`. |
 
 ---
 
