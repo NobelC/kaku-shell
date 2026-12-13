@@ -40,6 +40,12 @@ firewall-cmd --permanent --zone=trust-high \
 firewall-cmd --permanent --zone=trust-low --set-target=DROP >/dev/null
 
 # Reload first so runtime recognizes new zones, then set default
+# Disable ufw if present to avoid nftables conflicts with firewalld
+systemctl disable --now ufw 2>/dev/null || true
+
+# Allow Syncthing discovery and sync permanently on trusted networks
+firewall-cmd --permanent --zone=trust-high --add-service=syncthing >/dev/null
+
 firewall-cmd --reload >/dev/null
 firewall-cmd --set-default-zone=trust-low >/dev/null
 

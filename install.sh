@@ -324,4 +324,8 @@ fi
 echo "-> Updating font cache..."
 run_as_user fc-cache -f "$REAL_HOME/.local/share/fonts" 2>/dev/null || true
 
+# Enable Syncthing user service automatically on login
+systemctl --user --machine="${REAL_USER}@.host" enable --now syncthing.service 2>/dev/null || \
+  systemctl --global enable syncthing.service 2>/dev/null || true
+
 echo "✓ Dotfiles setup completed."
