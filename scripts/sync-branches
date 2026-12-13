@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-DEFAULT_REPO="$HOME/Projects/kaku-shell"
+# Resolve repository root dynamically from this script location
+DEFAULT_REPO="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
 
 # Resolve active git repo or fallback to project root
 if git rev-parse --show-toplevel >/dev/null 2>&1; then

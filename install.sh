@@ -1,25 +1,77 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ $EUID -ne 0 ]]; then
+# CLI flags for dry-run, minimal install, and optional pacman sync hook
+DRY_RUN=false
+MINIMAL=false
+SYNC_HOOK_MODE="ask" # ask | yes | no
+
+usage() {
+  cat <<'USAGE'
+Usage: sudo bash install.sh [OPTIONS]
+
+Options:
+  --dry-run     Print actions without modifying the system (can run without sudo)
+  --minimal     Install only Niri/Quickshell dotfiles & packages (skip system modules, Spicetify, Ly, Limine)
+  --with-sync   Install pacman hook to auto-sync packages/pacman.txt and paru.txt
+  --no-sync     Skip pacman auto-sync hook without prompting
+  -h, --help    Show this help message
+USAGE
+}
+
+for arg in "$@"; do
+  case "$arg" in
+    --dry-run)   DRY_RUN=true ;;
+    --minimal)   MINIMAL=true ;;
+    --with-sync) SYNC_HOOK_MODE="yes" ;;
+    --no-sync)   SYNC_HOOK_MODE="no" ;;
+    -h|--help)   usage; exit 0 ;;
+    *)
+      echo "✗ Unknown option: $arg" >&2
+      usage >&2
+      exit 1
+      ;;
+  esac
+done
+
+# Allow --dry-run without root so users can preview safely
+if [[ "$DRY_RUN" == false && $EUID -ne 0 ]]; then
   echo "✗ Run with sudo: sudo bash $0" >&2
   exit 1
 fi
 
-REAL_USER="${SUDO_USER:-}"
-if [[ -z "$REAL_USER" || "$REAL_USER" == "root" ]]; then
-  echo "✗ Run using 'sudo' from a regular user account." >&2
-  exit 1
+if [[ "$DRY_RUN" == true && $EUID -ne 0 ]]; then
+  REAL_USER="$(id -un)"
+else
+  REAL_USER="${SUDO_USER:-}"
+  if [[ -z "$REAL_USER" || "$REAL_USER" == "root" ]]; then
+    echo "✗ Run using 'sudo' from a regular user account." >&2
+    exit 1
+  fi
 fi
 
 REAL_HOME="$(getent passwd "$REAL_USER" | cut -d: -f6)"
-DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# Resolve repository root dynamically even when invoked via symlink
+DOTFILES_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 PACKAGES_DIR="$DOTFILES_DIR/packages"
 SCRIPTS_DIR="$DOTFILES_DIR/scripts"
 WALLPAPERS_REPO="https://github.com/NobelC/neo-brutalism-wallpapers.git"
 
+# Wrapper to support --dry-run cleanly
+run_cmd() {
+  if [[ "$DRY_RUN" == true ]]; then
+    echo "[DRY-RUN] $*"
+  else
+    "$@"
+  fi
+}
+
 run_as_user() {
-  sudo -u "$REAL_USER" HOME="$REAL_HOME" PATH="$REAL_HOME/.local/bin:$PATH" "$@"
+  if [[ "$DRY_RUN" == true ]]; then
+    echo "[DRY-RUN] (as $REAL_USER) $*"
+  else
+    sudo -u "$REAL_USER" HOME="$REAL_HOME" PATH="$REAL_HOME/.local/bin:$PATH" "$@"
+  fi
 }
 
 read_pkg_list() {
@@ -29,16 +81,38 @@ read_pkg_list() {
 }
 
 install_pacman_hook() {
+  local should_install=false
+
+  if [[ "$SYNC_HOOK_MODE" == "yes" ]]; then
+    should_install=true
+  elif [[ "$SYNC_HOOK_MODE" == "ask" && "$MINIMAL" == false && -t 0 ]]; then
+    local ans_sync=""
+    read -r -p "Enable pacman hook to auto-sync packages/pacman.txt & paru.txt? [y/N]: " ans_sync || true
+    [[ "${ans_sync,,}" == "y" || "${ans_sync,,}" == "yes" ]] && should_install=true
+  fi
+
+  if [[ "$should_install" == false ]]; then
+    echo "-> Skipping pacman auto-sync hook (use --with-sync to enable)."
+    return 0
+  fi
+
+  echo "-> Installing pacman auto-sync hook..."
+  if [[ "$DRY_RUN" == true ]]; then
+    echo "[DRY-RUN] Install /etc/pacman.d/hooks/99-arch-niri-sync.hook -> $SCRIPTS_DIR/sync-packages"
+    return 0
+  fi
+
   mkdir -p /etc/pacman.d/hooks
   sed -e "s|@USER@|$REAL_USER|g" -e "s|@SCRIPTS_DIR@|$SCRIPTS_DIR|g" \
     "$DOTFILES_DIR/system/pacman-hooks/99-arch-niri-sync.hook" > /etc/pacman.d/hooks/99-arch-niri-sync.hook
   chmod 644 /etc/pacman.d/hooks/99-arch-niri-sync.hook
+  run_as_user bash "$SCRIPTS_DIR/sync-packages"
 }
 
 install_system_modules() {
   echo "-> Installing system modules (net-trust, mic-led)..."
-  [[ -f "$DOTFILES_DIR/system/net-trust/install.sh" ]] && SUDO_USER="$REAL_USER" bash "$DOTFILES_DIR/system/net-trust/install.sh"
-  [[ -f "$DOTFILES_DIR/system/mic-led/install.sh" ]] && bash "$DOTFILES_DIR/system/mic-led/install.sh"
+  [[ -f "$DOTFILES_DIR/system/net-trust/install.sh" ]] && run_cmd env SUDO_USER="$REAL_USER" bash "$DOTFILES_DIR/system/net-trust/install.sh"
+  [[ -f "$DOTFILES_DIR/system/mic-led/install.sh" ]] && run_cmd bash "$DOTFILES_DIR/system/mic-led/install.sh"
 }
 
 install_spicetify() {
@@ -46,11 +120,15 @@ install_spicetify() {
     return 0
   fi
   echo "-> Configuring Spicetify..."
-  chmod a+wr /opt/spotify
-  chmod a+wr /opt/spotify/Apps -R
+  run_cmd chmod a+wr /opt/spotify
+  run_cmd chmod a+wr /opt/spotify/Apps -R
   run_as_user bash "$SCRIPTS_DIR/setup-spicetify" || true
 
   if [[ -f "$DOTFILES_DIR/system/pacman-hooks/98-spicetify-spotify.hook" ]]; then
+    if [[ "$DRY_RUN" == true ]]; then
+      echo "[DRY-RUN] Install /etc/pacman.d/hooks/98-spicetify-spotify.hook"
+      return 0
+    fi
     mkdir -p /etc/pacman.d/hooks
     sed -e "s|@USER@|$REAL_USER|g" -e "s|@HOME@|$REAL_HOME|g" -e "s|@SCRIPTS_DIR@|$SCRIPTS_DIR|g" \
       "$DOTFILES_DIR/system/pacman-hooks/98-spicetify-spotify.hook" \
@@ -64,6 +142,11 @@ install_default_wallpapers() {
   local tmp_wp="/tmp/kaku-wallpapers-$REAL_USER"
 
   echo "-> Fetching default wallpapers from neo-brutalism-wallpapers..."
+  if [[ "$DRY_RUN" == true ]]; then
+    echo "[DRY-RUN] Clone $WALLPAPERS_REPO and copy wallpapers into $wp_dir"
+    return 0
+  fi
+
   rm -rf "$tmp_wp"
   if run_as_user git clone --depth 1 "$WALLPAPERS_REPO" "$tmp_wp" >/dev/null 2>&1; then
     find "$tmp_wp" -maxdepth 1 -type f \
@@ -93,9 +176,12 @@ setup_user_environment() {
   run_as_user touch "$REAL_HOME/.config/niri/privacy-rules.kdl"
   run_as_user touch "$state_matugen/colors.kdl"
 
-  # Ensure privacy-rules.kdl and colors.kdl exist to prevent niri validation errors
-  run_as_user touch "$REAL_HOME/.config/niri/privacy-rules.kdl"
-  run_as_user touch "$state_matugen/colors.kdl"
+  if [[ "$DRY_RUN" == true ]]; then
+    echo "[DRY-RUN] Configure ~/.local/bin in environment.d and .bashrc"
+    echo "[DRY-RUN] Initialize Quickshell state files, wallpaper symlink, Matugen palette, and zsh shell"
+    install_default_wallpapers "$wp_dir"
+    return 0
+  fi
 
   # Ensure ~/.local/bin is available to systemd, Niri, Quickshell, and bash
   # shellcheck disable=SC2016
@@ -172,7 +258,7 @@ prompt_optional_components() {
     local ans_ly=""
     read -r -p "Install and configure Ly display manager? [y/N]: " ans_ly || true
     if [[ "${ans_ly,,}" == "y" || "${ans_ly,,}" == "yes" ]]; then
-      bash "$DOTFILES_DIR/system/ly/install.sh"
+      run_cmd bash "$DOTFILES_DIR/system/ly/install.sh"
     fi
   fi
 
@@ -180,31 +266,36 @@ prompt_optional_components() {
     local ans_limine=""
     read -r -p "Install and configure Limine bootloader? [y/N]: " ans_limine || true
     if [[ "${ans_limine,,}" == "y" || "${ans_limine,,}" == "yes" ]]; then
-      bash "$DOTFILES_DIR/system/limine/install.sh"
+      run_cmd bash "$DOTFILES_DIR/system/limine/install.sh"
     fi
   fi
 }
 
 echo "============================================================"
 echo "  kaku-shell // dotfiles setup ($REAL_USER)"
+echo "  mode: minimal=$MINIMAL | dry-run=$DRY_RUN | sync-hook=$SYNC_HOOK_MODE"
 echo "============================================================"
 
 # Install official packages
 mapfile -t PACMAN_PKGS < <(read_pkg_list "$PACKAGES_DIR/pacman.txt")
 if [[ ${#PACMAN_PKGS[@]} -gt 0 ]]; then
   echo "-> [1/4] Installing pacman packages (${#PACMAN_PKGS[@]})..."
-  pacman -Syu --needed --noconfirm "${PACMAN_PKGS[@]}"
+  run_cmd pacman -Syu --needed --noconfirm "${PACMAN_PKGS[@]}"
 fi
 
 # Install paru if missing
 if ! command -v paru &>/dev/null; then
   echo "-> [2/4] Installing paru from AUR..."
-  pacman -S --needed --noconfirm base-devel git
+  run_cmd pacman -S --needed --noconfirm base-devel git
   TMP_PARU="/tmp/paru-build-$REAL_USER"
-  rm -rf "$TMP_PARU"
+  run_cmd rm -rf "$TMP_PARU"
   run_as_user git clone https://aur.archlinux.org/paru.git "$TMP_PARU"
-  (cd "$TMP_PARU" && run_as_user makepkg -si --noconfirm)
-  rm -rf "$TMP_PARU"
+  if [[ "$DRY_RUN" == true ]]; then
+    echo "[DRY-RUN] (cd $TMP_PARU && makepkg -si --noconfirm)"
+  else
+    (cd "$TMP_PARU" && run_as_user makepkg -si --noconfirm)
+  fi
+  run_cmd rm -rf "$TMP_PARU"
 fi
 
 # Install AUR packages (skip -debug and paru-bin conflicts)
@@ -220,15 +311,17 @@ run_as_user bash "$SCRIPTS_DIR/auto-stow"
 
 setup_user_environment
 install_pacman_hook
-run_as_user bash "$SCRIPTS_DIR/sync-packages"
-install_system_modules
-install_spicetify
 
-systemctl enable --now NetworkManager bluetooth power-profiles-daemon 2>/dev/null || true
-
-prompt_optional_components
+if [[ "$MINIMAL" == false ]]; then
+  install_system_modules
+  install_spicetify
+  run_cmd systemctl enable --now NetworkManager bluetooth power-profiles-daemon 2>/dev/null || true
+  prompt_optional_components
+else
+  echo "-> [MINIMAL] Skipping system modules (net-trust, mic-led), Spicetify, Ly, and Limine."
+fi
 
 echo "-> Updating font cache..."
-  run_as_user fc-cache -f "$REAL_HOME/.local/share/fonts" 2>/dev/null || true
+run_as_user fc-cache -f "$REAL_HOME/.local/share/fonts" 2>/dev/null || true
 
 echo "✓ Dotfiles setup completed."

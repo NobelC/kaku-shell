@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-SCRIPTS_DIR="$HOME/Projects/kaku-shell/scripts"
+# Resolve scripts directory dynamically from this script location
+SCRIPTS_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 BIN_TARGET="$HOME/.local/bin"
 
 mkdir -p "$BIN_TARGET"
